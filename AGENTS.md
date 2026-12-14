@@ -1,0 +1,113 @@
+# AGENTS.md — Guia de contribuição para agentes de IA e pessoas
+
+> Este arquivo é a fonte única de verdade sobre convenções do projeto.
+> É lido por Codex, Claude Code, Cursor, Copilot e afins. `CLAUDE.md` apenas aponta para cá.
+> Se você mudar uma convenção, mude **aqui**.
+
+---
+
+## 1. O que é este projeto
+
+**API de triagem de laudos de raio-X de tórax**, que classifica cada laudo em `normal`, `atenção`
+ou `urgente`, servida por FastAPI e cercada de um ciclo MLOps completo: CI/CD, retreino
+orquestrado (Airflow), monitoramento (Prometheus/Grafana) e otimização de latência (ONNX).
+
+Stack: Python 3.12, TF-IDF + scikit-learn, FastAPI, ONNX Runtime, Airflow, Prometheus e Grafana.
+
+**Importante para quem contribui:** este é um trabalho acadêmico avaliado (Tech Challenge Fase 3;
+pós-graduação em MLOps / FIAP, entrega individual). Ele é julgado por critérios explícitos:
+
+| Critério | Peso |
+|---|---|
+| Modelagem e Otimização | 20% |
+| Monitoramento | 20% |
+| CI/CD | 15% |
+| Airflow | 15% |
+| README | 15% |
+| Vídeo STAR | 15% |
+
+Ou seja: **clareza e justificativa das decisões valem tanto quanto o código funcionar.** Prefira uma
+solução simples e bem explicada a uma solução esperta e opaca.
+
+---
+
+## 2. Regras de ouro
+
+1. **Documentação em português, código em inglês.**
+   Docstrings, comentários, README e docs em **PT-BR com acentuação correta** (arquivos em UTF-8).
+   Nomes de módulos, funções, variáveis e parâmetros em **inglês**.
+2. **Nada de *magic numbers* ou *magic strings*.** Constantes compartilhadas e caminhos vivem em
+   `src/triage/config.py` e são importados de lá.
+3. **Reprodutibilidade é requisito.** Aleatoriedade usa `config.DEFAULT_SEED` (42). Dependências
+   ficam travadas no `poetry.lock`.
+4. **Testes rodam offline e em segundos.** Nenhum teste baixa dados, acessa rede ou treina modelo
+   pesado; use dados sintéticos pequenos em memória.
+5. **`ruff check .`, `ruff format --check .`, `mypy src` e `pytest` precisam passar** antes de
+   considerar uma tarefa concluída (cobertura mínima de 85%).
+6. **Nunca ajuste nada olhando o conjunto de avaliação fixo** (hiperparâmetros, threshold, regras,
+   escolha de modelo). Decisões usam apenas validação cruzada no treino; o conjunto de avaliação
+   só mede o resultado final.
+7. **Dados não são versionados.** O dataset tem licença CC BY-NC-ND: `data/` fica fora do git e é
+   baixado por script. Também nunca versione `.env`, chaves ou `models/registry/`.
+   O modelo campeão (`models/champion*`) é a exceção e é versionado.
+8. **Não desative regra de lint para "fazer passar"** sem comentário justificando.
+
+---
+
+## 3. Tudo roda via Docker
+
+Não há Python no host. Todo comando de desenvolvimento usa o serviço `dev` do compose
+(bind mount do repositório em `/app`):
+
+| Tarefa | Comando |
+|---|---|
+| Construir a imagem | `docker compose --profile dev build dev` |
+| Testes (com cobertura) | `docker compose run --rm dev pytest` |
+| Lint | `docker compose run --rm dev ruff check .` |
+| Formatar | `docker compose run --rm dev ruff format .` |
+| Checar formatação | `docker compose run --rm dev ruff format --check .` |
+| Tipos | `docker compose run --rm dev mypy src` |
+| Validar o lock | `docker compose run --rm dev poetry check --lock` |
+| Atualizar o lock | `docker compose run --rm dev poetry lock` |
+| Shell interativo | `docker compose run --rm dev bash` |
+
+O caminho do projeto no Windows tem **espaços**: sempre entre aspas. Em Git Bash, prefixe
+comandos `docker run -v` com `MSYS_NO_PATHCONV=1`.
+
+---
+
+## 4. Estrutura do repositório
+
+```
+triagem-laudos-mlops/
+├── src/triage/
+│   ├── config.py
+│   ├── data/        ingest · validate · labeling · preprocess · split
+│   ├── models/      baseline_rules · train · evaluate · export_onnx · registry
+│   ├── inference/   predictor (Protocol) · sklearn_predictor · onnx_predictor
+│   ├── api/         main · schemas · metrics · routes/
+│   └── benchmark/   latency
+├── dags/            DAG do Airflow (retreino com quality gate)
+├── docker/          Dockerfiles (app, api, airflow)
+├── monitoring/      prometheus/ (config e alertas) · grafana/ (provisionamento e dashboards)
+├── scripts/         load_test · download_data
+├── tests/           unit/ · api/ · dag/ · onnx/ · fixtures/
+├── models/          modelo campeão versionado
+├── reports/         métricas, latência, curvas, figuras
+├── docs/            adr/ · arquitetura · avaliação do dataset · roteiro do vídeo
+├── docker-compose.yml   (perfis: padrão = api+prometheus+grafana; airflow; dev)
+└── .github/workflows/   ci.yml · release.yml
+```
+
+Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas seguintes.
+
+---
+
+## 5. Fluxo de trabalho
+
+- **Uma branch e um PR por etapa** (`chore/fundacao`, `feat/etapa-1-api`, ...). O merge exige CI verde.
+- **Commits semânticos em PT-BR**, pequenos e coesos: `feat(api): ...`, `fix(data): ...`,
+  `test: ...`, `build(docker): ...`, `ci: ...`, `docs: ...`, `chore: ...`.
+- Todo commit feito com ajuda de IA termina com a linha `Co-Authored-By` do agente.
+- Pre-commit é opcional (os hooks locais rodam no container `dev`); o CI é quem garante a qualidade.
+- Decisões de arquitetura relevantes viram ADR em `docs/adr/`.
