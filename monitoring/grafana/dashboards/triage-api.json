@@ -260,7 +260,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Taxa de erro (%)",
-      "description": "Respostas 4xx e 5xx sobre o total, janela de 1 min. A linha vermelha marca o limiar de 1% do alerta `HighErrorRate`.",
+      "description": "Respostas 5xx e 4xx sobre o total, janela de 1 min. Linha vermelha em 1% (limiar do alerta `ServerErrorRate`, 5xx) e laranja em 5% (limiar do `ClientErrorRate`, 4xx).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -277,9 +277,20 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * sum(rate(http_requests_total{status=~\"[45]..\"}[1m])) / sum(rate(http_requests_total[1m]))",
-          "legendFormat": "erro (4xx + 5xx)",
+          "expr": "100 * sum(rate(http_requests_total{status=~\"5..\"}[1m])) / sum(rate(http_requests_total[1m]))",
+          "legendFormat": "5xx (servidor)",
           "refId": "A",
+          "editorMode": "code",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(rate(http_requests_total{status=~\"4..\"}[1m])) / sum(rate(http_requests_total[1m]))",
+          "legendFormat": "4xx (cliente)",
+          "refId": "B",
           "editorMode": "code",
           "range": true
         }
@@ -310,6 +321,10 @@
               {
                 "color": "red",
                 "value": 1
+              },
+              {
+                "color": "orange",
+                "value": 5
               }
             ]
           },

@@ -114,7 +114,8 @@ def test_error_panel_has_one_percent_threshold(dashboard: dict[str, Any]) -> Non
     panel = next(p for p in _panels(dashboard) if p["title"] == "Taxa de erro (%)")
 
     assert panel["fieldConfig"]["defaults"]["unit"] == "percent"
-    assert 1 in {s["value"] for s in panel["fieldConfig"]["defaults"]["thresholds"]["steps"]}
+    assert {1, 5} <= {s["value"] for s in panel["fieldConfig"]["defaults"]["thresholds"]["steps"]}
+    assert [t["legendFormat"] for t in panel["targets"]] == ["5xx (servidor)", "4xx (cliente)"]
 
 
 def test_model_panel_reads_model_info_labels(dashboard: dict[str, Any]) -> None:
@@ -133,17 +134,25 @@ def test_alert_rules_are_the_expected_four() -> None:
     groups = yaml.safe_load(ALERTS.read_text(encoding="utf-8"))["groups"]
     rules = {r["alert"]: r for g in groups for r in g["rules"]}
 
-    assert set(rules) == {"ApiDown", "HighLatencyP95", "HighErrorRate", "UrgentRateShift"}
+    assert set(rules) == {
+        "ApiDown",
+        "HighLatencyP95",
+        "ServerErrorRate",
+        "ClientErrorRate",
+        "UrgentRateShift",
+    }
     assert {name: r["for"] for name, r in rules.items()} == {
         "ApiDown": "1m",
         "HighLatencyP95": "2m",
-        "HighErrorRate": "2m",
+        "ServerErrorRate": "2m",
+        "ClientErrorRate": "5m",
         "UrgentRateShift": "10m",
     }
     assert {n: r["labels"]["severity"] for n, r in rules.items()} == {
         "ApiDown": "critical",
         "HighLatencyP95": "warning",
-        "HighErrorRate": "warning",
+        "ServerErrorRate": "critical",
+        "ClientErrorRate": "warning",
         "UrgentRateShift": "info",
     }
     assert all(

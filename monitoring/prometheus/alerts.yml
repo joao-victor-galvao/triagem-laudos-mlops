@@ -26,19 +26,30 @@ groups:
           summary: "Latência p95 do /predict acima do SLO"
           description: "O p95 do /predict está em {{ $value | humanizeDuration }}, acima do SLO de 50 ms, há mais de 2 minutos."
 
-      # Conta 4xx e 5xx: erros de validação (422) também importam, pois um salto deles indica
-      # cliente quebrado ou mudança no contrato de entrada. Tráfego de prova do gerador de
-      # carga tem 2% de requisições inválidas de propósito, então este alerta pode disparar na demo.
-      - alert: HighErrorRate
+      # Erros do servidor (5xx): sempre são falha nossa.
+      - alert: ServerErrorRate
         expr: |
-          sum(rate(http_requests_total{status=~"[45].."}[1m]))
+          sum(rate(http_requests_total{status=~"5.."}[1m]))
           / sum(rate(http_requests_total[1m])) > 0.01
         for: 2m
         labels:
+          severity: critical
+        annotations:
+          summary: "Taxa de erros 5xx acima de 1%"
+          description: "{{ $value | humanizePercentage }} das respostas dos últimos minutos foram 5xx, acima do limite de 1%, há mais de 2 minutos."
+
+      # Erros do cliente (4xx, p.ex. 422 de validação): um pouco é normal (o gerador de carga envia
+      # 2% inválidas de propósito); um salto grande indica cliente quebrado ou mudança de contrato.
+      - alert: ClientErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"4.."}[1m]))
+          / sum(rate(http_requests_total[1m])) > 0.05
+        for: 5m
+        labels:
           severity: warning
         annotations:
-          summary: "Taxa de erro HTTP acima de 1%"
-          description: "{{ $value | humanizePercentage }} das respostas dos últimos minutos foram 4xx ou 5xx, acima do limite de 1%, há mais de 2 minutos."
+          summary: "Taxa de erros 4xx acima de 5%"
+          description: "{{ $value | humanizePercentage }} das respostas dos últimos minutos foram 4xx, acima do limite de 5%, há mais de 5 minutos. Possível cliente quebrado ou mudança no contrato de entrada."
 
       # Sinal de mudança na distribuição de SAÍDA (a prevalência de urgentes no treino é ~9%).
       # Exige pelo menos 100 laudos na janela para não alarmar com amostra pequena.

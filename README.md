@@ -216,7 +216,7 @@ rota/backend), e a cardinalidade é limitada por construção.
 | Tráfego e saúde | API no ar | `up` do alvo `triage-api` |
 | | Alertas disparando | contagem de alertas em disparo (detalhes no Prometheus, `/alerts`) |
 | | Requisições por segundo, por rota | `rate(http_requests_total)` por `route` |
-| | Taxa de erro (%) | 4xx + 5xx sobre o total, linha em 1% |
+| | Taxa de erro (%) | duas séries, 5xx e 4xx sobre o total, com linhas em 1% e 5% |
 | | Requisições em andamento | `http_requests_in_flight` |
 | Latência | Latência HTTP do /predict (p50, p95, p99) | em ms, **linha do SLO em 50 ms** |
 | | Latência só do modelo, por backend | p50 e p95 de `model_inference_duration_seconds` |
@@ -236,12 +236,14 @@ Avaliados a cada 5 s e visíveis em <http://localhost:9090/alerts> (sem Alertman
 |---|---|---|---|
 | `ApiDown` | `up{job="triage-api"} == 0` | 1 min | critical |
 | `HighLatencyP95` | p95 de `/predict` acima de 50 ms (o SLO) | 2 min | warning |
-| `HighErrorRate` | respostas 4xx + 5xx acima de 1% do total | 2 min | warning |
+| `ServerErrorRate` | respostas 5xx acima de 1% do total | 2 min | critical |
+| `ClientErrorRate` | respostas 4xx acima de 5% do total | 5 min | warning |
 | `UrgentRateShift` | fração de `urgente` em 15 min fora de 3% a 30% (mín. 100 laudos) | 10 min | info |
 
-Escolhas: o `HighErrorRate` conta também os **4xx** (por exemplo 422 de validação), porque um salto
-deles indica cliente quebrado ou mudança de contrato; por isso ele pode disparar durante a demo, já
-que o gerador de carga envia 2% de requisições inválidas de propósito. O `UrgentRateShift` é um
+Escolhas: os erros são separados em **5xx** (falha do servidor, limiar de 1%, crítico) e **4xx**
+(por exemplo 422 de validação, limiar de 5%, aviso): um pouco de 4xx é normal e o gerador de carga
+envia 2% de requisições inválidas de propósito, então a demo não dispara alerta; um salto grande
+de 4xx indica cliente quebrado ou mudança de contrato. O `UrgentRateShift` é um
 sinal de **mudança na distribuição de saída** (a prevalência de urgentes no treino é ~9%), e não
 prova, por si só, que o modelo piorou.
 
