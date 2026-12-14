@@ -22,7 +22,7 @@ cp .env.example .env            # defina ADMIN_TOKEN para habilitar o /admin/rel
 docker compose up -d --build api
 ```
 
-A imagem da API tem ~430 MB (só dependências de serviço, sem pandas nem Poetry). Ela sobe em `http://localhost:8000` (documentação interativa em
+A imagem da API tem ~450 MB (só dependências de serviço, sem pandas nem Poetry, com uvloop e httptools). Ela sobe em `http://localhost:8000` (documentação interativa em
 [`/docs`](http://localhost:8000/docs)) com 1 CPU e 1 GB de memória. Exemplos:
 
 ```bash
@@ -53,8 +53,8 @@ holdout. Meta de serviço: **p95 < 50 ms por laudo via HTTP (lote 1)**, atingida
 
 | Cenário (lote 1) | p50 (ms) | p95 (ms) | p99 (ms) |
 |---|---:|---:|---:|
-| HTTP (`/predict`) | 2,38 | 2,95 | 3,67 |
-| In-process (modelo puro) | 0,62 | 0,97 | 1,09 |
+| HTTP (`/predict`) | 2,25 | 2,73 | 3,12 |
+| In-process (modelo puro) | 0,61 | 0,82 | 0,99 |
 
 Tabelas completas (lotes 1, 8 e 32, vazão, carga, memória e ambiente) em
 [`reports/latency/`](reports/latency/). Para reproduzir:
