@@ -1,0 +1,24 @@
+[project]
+name = "triage-laudos"
+version = "0.1.0"
+description = "Triagem de urgência de laudos de raio-X de tórax com pipeline MLOps completo."
+authors = [{ name = "Joao Victor Galvao" }]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = ["pydantic (>=2.14.4,<3.0.0)", "pydantic-settings (>=2.16.4,<3.0.0)"]
+
+[tool.poetry]
+packages = [{ include = "triage", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.2.0"
+pytest-cov = "^7.1.0"
+ruff = "^0.17.7"
+mypy = "^2.4.1"
+pre-commit = "^4.7.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
