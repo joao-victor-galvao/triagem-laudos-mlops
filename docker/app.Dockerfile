@@ -29,7 +29,7 @@ ENV PYTHONPATH=/app/src \
 
 RUN poetry install --only main,dev --no-root \
     && useradd --create-home --uid 1000 dev \
-    && chown dev:dev /app
+    && chown -R dev:dev /app /home/dev
 
 USER dev
 

@@ -1,0 +1,197 @@
+{
+  "version": "20261214T154510Z-2c2fdcf3-w1",
+  "wave": 1,
+  "created_at": "2026-12-14T15:45:10+00:00",
+  "data_sha256": "2c2fdcf343bbfc100b54dbfd0d6f9f58d91d04c4833f336a4abceb02db7b4c85",
+  "use_severity": true,
+  "candidate": "logreg",
+  "hyperparameters": {
+    "clf__C": 0.3
+  },
+  "threshold": 0.4,
+  "classes": [
+    "atencao",
+    "normal",
+    "urgente"
+  ],
+  "cv_metrics": {
+    "logreg": {
+      "name": "logreg",
+      "best_params": {
+        "clf__C": 0.3
+      },
+      "threshold": 0.4,
+      "grid_f2_urgent": 0.6851353910508245,
+      "cv": {
+        "f2_urgent_mean": 0.7275233233471219,
+        "f2_urgent_std": 0.05205280169607251,
+        "recall_urgent": 0.8560606060606061,
+        "precision_urgent": 0.4538152610441767,
+        "f1_macro": 0.7280339989269157,
+        "urgent_as_normal_rate": 0.007575757575757576
+      }
+    },
+    "linearsvc": {
+      "name": "linearsvc",
+      "best_params": {
+        "clf__estimator__C": 1
+      },
+      "threshold": 0.15,
+      "grid_f2_urgent": 0.36941002046621374,
+      "cv": {
+        "f2_urgent_mean": 0.7120792530164471,
+        "f2_urgent_std": 0.038123712651182654,
+        "recall_urgent": 0.8484848484848485,
+        "precision_urgent": 0.43243243243243246,
+        "f1_macro": 0.7482440345230997,
+        "urgent_as_normal_rate": 0.0
+      }
+    },
+    "complement_nb": {
+      "name": "complement_nb",
+      "best_params": {
+        "clf__alpha": 0.3
+      },
+      "threshold": 0.2,
+      "grid_f2_urgent": 0.3362824574975009,
+      "cv": {
+        "f2_urgent_mean": 0.5847753680137135,
+        "f2_urgent_std": 0.04474351898372065,
+        "recall_urgent": 0.7651515151515151,
+        "precision_urgent": 0.2997032640949555,
+        "f1_macro": 0.6450269609094437,
+        "urgent_as_normal_rate": 0.0
+      }
+    },
+    "random_forest": {
+      "name": "random_forest",
+      "best_params": {
+        "clf__max_depth": 40,
+        "clf__min_samples_leaf": 2
+      },
+      "threshold": 0.25,
+      "grid_f2_urgent": 0.3662288260476455,
+      "cv": {
+        "f2_urgent_mean": 0.7036994947968914,
+        "f2_urgent_std": 0.03234484023357515,
+        "recall_urgent": 0.8257575757575758,
+        "precision_urgent": 0.44129554655870445,
+        "f1_macro": 0.7098181501555249,
+        "urgent_as_normal_rate": 0.0
+      }
+    },
+    "baseline_rules": {
+      "name": "baseline_rules",
+      "best_params": {},
+      "threshold": 0.5,
+      "grid_f2_urgent": null,
+      "cv": {
+        "f2_urgent_mean": 0.5734433390997072,
+        "f2_urgent_std": 0.027692766839791456,
+        "recall_urgent": 0.9848484848484849,
+        "precision_urgent": 0.214168039538715,
+        "f1_macro": 0.5753025157059354,
+        "urgent_as_normal_rate": 0.0
+      }
+    }
+  },
+  "holdout_metrics": {
+    "f2_urgent": 0.7268170426065163,
+    "recall_urgent": 0.8656716417910447,
+    "precision_urgent": 0.44274809160305345,
+    "f1_macro": 0.703425996759297,
+    "accuracy": 0.7359249329758714,
+    "confusion_matrix": [
+      [
+        203,
+        68,
+        0
+      ],
+      [
+        47,
+        288,
+        73
+      ],
+      [
+        0,
+        9,
+        58
+      ]
+    ],
+    "confusion_order": [
+      "normal",
+      "atencao",
+      "urgente"
+    ],
+    "urgent_as_normal_rate": 0.0,
+    "ci95": {
+      "f2_urgent": [
+        0.6461516853932585,
+        0.7919683153725707
+      ],
+      "recall_urgent": [
+        0.7733037974683544,
+        0.9365129596142254
+      ]
+    },
+    "n_samples": 746
+  },
+  "holdout_metrics_baseline": {
+    "f2_urgent": 0.5898366606170599,
+    "recall_urgent": 0.9701492537313433,
+    "precision_urgent": 0.22968197879858657,
+    "f1_macro": 0.5906123091980748,
+    "accuracy": 0.6206434316353887,
+    "confusion_matrix": [
+      [
+        193,
+        4,
+        74
+      ],
+      [
+        59,
+        205,
+        144
+      ],
+      [
+        0,
+        2,
+        65
+      ]
+    ],
+    "confusion_order": [
+      "normal",
+      "atencao",
+      "urgente"
+    ],
+    "urgent_as_normal_rate": 0.0,
+    "ci95": {
+      "f2_urgent": [
+        0.5117150880130461,
+        0.6521918792669781
+      ],
+      "recall_urgent": [
+        0.9215452847805788,
+        1.0
+      ]
+    },
+    "n_samples": 746
+  },
+  "sklearn_version": "1.10.0",
+  "python_version": "3.12.16",
+  "counts": {
+    "raw": 3851,
+    "labeled": 3728,
+    "conflicts_resolved": 3,
+    "wave_train": {
+      "atencao": 817,
+      "normal": 544,
+      "urgente": 132
+    },
+    "holdout": {
+      "atencao": 408,
+      "normal": 271,
+      "urgente": 67
+    }
+  }
+}

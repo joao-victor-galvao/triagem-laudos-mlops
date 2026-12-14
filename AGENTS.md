@@ -88,7 +88,7 @@ triagem-laudos-mlops/
 │   ├── api/         main · schemas · metrics · routes/
 │   └── benchmark/   latency
 ├── dags/            DAG do Airflow (retreino com quality gate)
-├── docker/          Dockerfiles (app, api, airflow)
+├── docker/          app.Dockerfile (estágios base, dev, api) · airflow.Dockerfile
 ├── monitoring/      prometheus/ (config e alertas) · grafana/ (provisionamento e dashboards)
 ├── scripts/         load_test · download_data
 ├── tests/           unit/ · api/ · dag/ · onnx/ · fixtures/
