@@ -275,3 +275,10 @@ BENCH_EXTRA_MODELS = ("complement_nb",)
 BENCH_WAVE = 1
 """Onda de treino dos modelos do benchmark (a do campeão versionado)."""
 COMPARISON_LABEL = "comparison"
+COMPARISON_HTTP_LABELS = {
+    "sklearn": "http_champion_sklearn",
+    "onnx": "http_champion_onnx",
+}
+"""Rótulos dos relatórios HTTP do campeão (um por backend) lidos pela comparação."""
+BENCH_LOAD_REPEATS = 5
+"""Quantas vezes cada modelo é carregado para medir o tempo de carga (mediana)."""

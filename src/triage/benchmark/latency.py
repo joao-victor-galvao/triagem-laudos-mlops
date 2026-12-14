@@ -12,23 +12,31 @@ Os logs nunca incluem texto de laudo.
 """
 
 import argparse
-import itertools
 import logging
-import math
 import os
 import platform
 import resource
 import sys
 import time
-from collections.abc import Callable, Iterator, Sequence
-from dataclasses import asdict, dataclass
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import httpx
+import onnxruntime
 import pandas as pd
 import sklearn
 
+from triage.benchmark.timing import (
+    NS_PER_MS,
+    LatencyStats,
+    batches,
+    measure,
+    percentile,
+    scenario,
+    summarize,
+    throughput,
+)
 from triage.config import (
     BENCH_BATCH_SIZES,
     BENCH_HTTP_TIMEOUT_S,
@@ -39,6 +47,7 @@ from triage.config import (
     DATASET_FILENAME,
     LATENCY_SLO_P95_MS,
     MODEL_FILENAME,
+    ONNX_FILENAME,
     SPLIT_HOLDOUT,
     SPLITS_FILENAME,
     WARMUP_TEXTS,
@@ -52,61 +61,24 @@ from triage.models.registry import dump_json
 
 logger = logging.getLogger("triage.benchmark")
 
-NS_PER_MS = 1_000_000
-PERCENT = 100
 REF_PREFIX = "ref: "
 GIT_SHA_CHARS = 8
-MS_PER_S = 1_000
 CGROUP_CPU_MAX = Path("/sys/fs/cgroup/cpu.max")
 RSS_KB_TO_MB = 1024
 BYTES_PER_MB = 1024 * 1024
 SYNTHETIC_COPIES = 50
 Mode = str  # "inprocess" | "http"
 
-
-@dataclass(frozen=True)
-class LatencyStats:
-    """Resumo de uma amostra de latências (ms)."""
-
-    n: int
-    p50: float
-    p95: float
-    p99: float
-    mean: float
-    max: float
-
-
-def percentile(sorted_values: Sequence[float], q: float) -> float:
-    """Percentil ``q`` (0-100) por interpolação linear, sobre valores já ordenados."""
-    if not sorted_values:
-        msg = "amostra vazia"
-        raise ValueError(msg)
-    if not 0 <= q <= PERCENT:
-        msg = "q deve estar entre 0 e 100"
-        raise ValueError(msg)
-    position = (len(sorted_values) - 1) * q / PERCENT
-    low, high = math.floor(position), math.ceil(position)
-    weight = position - low
-    return float(sorted_values[low] * (1 - weight) + sorted_values[high] * weight)
-
-
-def summarize(latencies_ms: Sequence[float]) -> LatencyStats:
-    """p50/p95/p99, média e máximo de uma amostra de latências em ms."""
-    ordered = sorted(latencies_ms)
-    return LatencyStats(
-        n=len(ordered),
-        p50=percentile(ordered, 50),
-        p95=percentile(ordered, 95),
-        p99=percentile(ordered, 99),
-        mean=sum(ordered) / len(ordered),
-        max=ordered[-1],
-    )
-
-
-def throughput(batch_size: int, latencies_ms: Sequence[float]) -> float:
-    """Laudos por segundo: laudos processados / tempo total das chamadas (concorrência 1)."""
-    total_s = sum(latencies_ms) / MS_PER_S
-    return batch_size * len(latencies_ms) / total_s
+__all__ = [
+    "LatencyStats",
+    "batches",
+    "main",
+    "measure",
+    "percentile",
+    "run_benchmark",
+    "summarize",
+    "throughput",
+]
 
 
 def load_texts(processed_dir: Path) -> tuple[list[str], str]:
@@ -118,34 +90,6 @@ def load_texts(processed_dir: Path) -> tuple[list[str], str]:
         if len(holdout):
             return holdout[COL_TEXT].astype(str).tolist(), "holdout"
     return list(WARMUP_TEXTS) * SYNTHETIC_COPIES, "synthetic"
-
-
-def batches(texts: Sequence[str], size: int) -> Iterator[list[str]]:
-    """Lotes de ``size`` laudos ciclando ``texts`` em ordem fixa, indefinidamente."""
-    cycle = itertools.cycle(texts)
-    while True:
-        yield [next(cycle) for _ in range(size)]
-
-
-def measure(
-    call: Callable[[list[str]], object],
-    texts: Sequence[str],
-    batch_size: int,
-    *,
-    warmup: int,
-    n: int,
-) -> list[float]:
-    """Executa ``warmup`` chamadas descartadas e ``n`` medidas; devolve latências em ms."""
-    source = batches(texts, batch_size)
-    for _ in range(warmup):
-        call(next(source))
-    latencies = []
-    for _ in range(n):
-        batch = next(source)
-        started = time.perf_counter_ns()
-        call(batch)
-        latencies.append((time.perf_counter_ns() - started) / NS_PER_MS)
-    return latencies
 
 
 def _http_caller(client: httpx.Client) -> Callable[[list[str]], object]:
@@ -184,6 +128,7 @@ def environment() -> dict[str, Any]:
     return {
         "python": platform.python_version(),
         "sklearn": sklearn.__version__,
+        "onnxruntime": onnxruntime.__version__,
         "platform": platform.platform(),
         "cpu_count": os.cpu_count(),
         "cgroup_cpu_max": _cgroup_cpu_quota(),
@@ -195,18 +140,9 @@ def _peak_rss_mb() -> float:
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / RSS_KB_TO_MB
 
 
-def _artifact_mb(champion_dir: Path) -> float:
-    return (champion_dir / MODEL_FILENAME).stat().st_size / BYTES_PER_MB
-
-
-def _scenario(batch_size: int, latencies: list[float]) -> dict[str, Any]:
-    stats = summarize(latencies)
-    return {
-        "batch_size": batch_size,
-        **asdict(stats),
-        "p95_per_report_ms": stats.p95 / batch_size,
-        "throughput_reports_per_s": throughput(batch_size, latencies),
-    }
+def _artifact_mb(champion_dir: Path, backend: str) -> float:
+    name = ONNX_FILENAME if backend == "onnx" else MODEL_FILENAME
+    return (champion_dir / name).stat().st_size / BYTES_PER_MB
 
 
 def run_inprocess(
@@ -214,7 +150,7 @@ def run_inprocess(
 ) -> list[dict[str, Any]]:
     """Mede ``Predictor.predict`` direto, sem rede."""
     return [
-        _scenario(size, measure(predictor.predict, texts, size, warmup=warmup, n=n))
+        scenario(size, measure(predictor.predict, texts, size, warmup=warmup, n=n))
         for size in batch_sizes
     ]
 
@@ -224,7 +160,7 @@ def run_http(
 ) -> list[dict[str, Any]]:
     """Mede ponta a ponta contra a API (lote 1 em ``/predict``, demais em ``/predict/batch``)."""
     call = _http_caller(client)
-    return [_scenario(size, measure(call, texts, size, warmup=warmup, n=n)) for size in batch_sizes]
+    return [scenario(size, measure(call, texts, size, warmup=warmup, n=n)) for size in batch_sizes]
 
 
 def render_markdown(report: dict[str, Any]) -> str:
@@ -238,8 +174,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- Protocolo: {report['warmup']} aquecimentos descartados, {report['n']} medições "
         f"por cenário, concorrência 1; textos: {report['text_source']}",
         f"- Ambiente: Python {env['python']}, scikit-learn {env['sklearn']}, "
-        f"{env['cpu_count']} CPU(s) visíveis, cgroup cpu.max: {env['cgroup_cpu_max']}, "
-        f"commit {env['git_commit']}",
+        f"ONNX Runtime {env.get('onnxruntime', 'n/d')}, {env['cpu_count']} CPU(s) visíveis, "
+        f"cgroup cpu.max: {env['cgroup_cpu_max']}, commit {env['git_commit']}",
         f"- Artefato: {model['artifact_mb']:.2f} MB; carga do modelo: "
         f"{model['load_time_ms']:.0f} ms (no processo do benchmark); RSS máx.: "
         f"{rss}",
@@ -308,7 +244,7 @@ def run_benchmark(
         "model": {
             **model,
             "load_time_ms": load_ms,
-            "artifact_mb": _artifact_mb(settings.champion_path),
+            "artifact_mb": _artifact_mb(settings.champion_path, model["backend"]),
         },
         "peak_rss_mb": round(_peak_rss_mb(), 1) if mode == "inprocess" else None,
         "scenarios": scenarios,

@@ -50,7 +50,6 @@ from triage.models.train import candidate_specs, fit_final
 
 logger = logging.getLogger("triage.benchmark")
 
-CHAMPION_MODEL = "logreg"
 INT8_KEY = "int8"
 
 
@@ -127,8 +126,8 @@ def prepare_models(settings: Settings) -> dict[str, dict[str, Any]]:
     results: dict[str, dict[str, Any]] = {}
     for name in (*BENCH_MODELS, *BENCH_EXTRA_MODELS):
         logger.info("Preparando '%s' (onda %d).", name, BENCH_WAVE)
-        if name == CHAMPION_MODEL:
-            model = champion_model
+        if name == champion_meta["candidate"]:
+            model = champion_model  # o campeão versionado é reaproveitado, sem retreinar
         else:
             model = _train_model(name, champion_meta, train, settings.seed)
         results[name] = _prepare_one(name, model, champion_meta, texts, root / name)
