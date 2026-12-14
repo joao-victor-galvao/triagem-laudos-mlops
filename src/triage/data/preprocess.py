@@ -2,12 +2,10 @@
 
 import hashlib
 import logging
-import re
 
 import pandas as pd
 
 from triage.config import (
-    ANONYMIZATION_PATTERN,
     COL_FINDINGS,
     COL_GROUP,
     COL_IMPRESSION,
@@ -19,23 +17,13 @@ from triage.config import (
 )
 from triage.data.labeling import label_from_mesh
 from triage.labels import SEVERITY_ORDER, severity_rank
+from triage.text import clean_text
 
 logger = logging.getLogger(__name__)
 
-_ANONYMIZATION = re.compile(ANONYMIZATION_PATTERN)
-_WHITESPACE = re.compile(r"\s+")
 
 CONFLICTS_ATTR = "conflicts_resolved"
 """Chave em ``DataFrame.attrs`` com o nº de linhas cujo rótulo foi elevado por conflito."""
-
-
-def clean_text(text: str) -> str:
-    """Limpa um laudo: remove tokens ``XXXX``, põe em minúsculas e colapsa espaços.
-
-    É a **única** função de limpeza do projeto: treino e inferência a usam igual.
-    """
-    without_tokens = _ANONYMIZATION.sub(" ", text)
-    return _WHITESPACE.sub(" ", without_tokens.lower()).strip()
 
 
 def text_group(clean: str) -> str:

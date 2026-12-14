@@ -4,10 +4,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from triage.data.preprocess import clean_text
 from triage.inference.decision import decide
 from triage.inference.predictor import Prediction
 from triage.models.registry import load_champion
+from triage.text import clean_text
 
 
 class SklearnPredictor:
