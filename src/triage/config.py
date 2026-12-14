@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     processed_dir: Path = Path("data/processed")
     state_dir: Path = Path("data/state")
     raw_dir: Path = Path("data/raw")
+    external_dir: Path = Path("data/external")
     models_dir: Path = Path("models")
     registry_dir: Path = Path("models/registry")
     champion_path: Path = Path("models/champion")
@@ -282,3 +283,87 @@ COMPARISON_HTTP_LABELS = {
 """Rótulos dos relatórios HTTP do campeão (um por backend) lidos pela comparação."""
 BENCH_LOAD_REPEATS = 5
 """Quantas vezes cada modelo é carregado para medir o tempo de carga (mediana)."""
+
+# --- Avaliação crítica do dataset (triage.analysis) --------------------------------------------
+# Análises descritivas: medem consequências de decisões já tomadas; nada aqui escolhe modelo,
+# limiar ou regra (regra de ouro 6).
+ANALYSIS_REPORTS_SUBDIR = "dataset"
+"""Pasta (dentro de ``reports/``) com os resultados da avaliação do dataset."""
+LLM_KAGGLE_DATASET = "nafizsadmanpreetom/iu-xray-14gpt5"
+"""Segundo rotulador (LLM, CheXpert-14) sobre os mesmos laudos; licença MIT."""
+LLM_LABELS_FILENAME = "iu_metadata_labeled_gpt52.csv"
+COL_LLM_REPORT_ID = "report_id"
+"""Chave do CSV do LLM; equivale ao ``uid`` do dataset de laudos."""
+LLM_PRESENT = "present"
+LLM_NO_FINDING = "No Finding"
+LLM_URGENT_FINDINGS = (
+    "Pneumothorax",
+    "Pleural Effusion",
+    "Edema",
+    "Consolidation",
+    "Pneumonia",
+    "Fracture",
+)
+"""Achados CheXpert-14 convertidos em urgente quando o LLM os marca como ``present``."""
+LLM_LABEL_COLUMNS = (
+    "Atelectasis",
+    "Cardiomegaly",
+    "Consolidation",
+    "Edema",
+    "Enlarged Cardiomediastinum",
+    "Fracture",
+    "Lung Lesion",
+    "Lung Opacity",
+    "Pleural Effusion",
+    "Pleural Other",
+    "Pneumonia",
+    "Pneumothorax",
+    "Support Devices",
+)
+"""As 13 colunas de achado (todas menos ``No Finding``) do CheXpert-14 do LLM."""
+
+LEARNING_CURVE_FRACTIONS = (0.25, 0.5, 0.75, 1.0)
+LEARNING_CURVE_STRONG_GAIN = 0.03
+"""Critério (definido no código, antes da execução): ganho de F2 urgente na CV de 75% para 100%
+do treino igual ou acima disto (3 p.p.) conta como "curva ainda subindo forte"."""
+URGENT_CI_MAX_HALF_WIDTH = 0.10
+"""Critério do PLANO: meia largura do IC 95% do recall urgente acima de 10 p.p. = incipiente."""
+LABEL_NOISE_MAX_RATE = 0.10
+"""Critério do PLANO: mais de 10% de rótulos claramente errados no eixo urgente = incipiente."""
+BASELINE_MIN_GAIN = 0.05
+"""Critério do PLANO: ganho de F2 urgente sobre o baseline abaixo de 5 p.p. = incipiente."""
+NAIVE_CV_SEEDS = (42, 43, 44, 45, 46)
+"""Sementes da comparação split agrupado x ingênuo (a diferença varia com a partição)."""
+SHORT_TEXT_WORDS = 15
+"""Laudo com até este nº de palavras conta como curto (ex.: só a impressão ``normal chest``)."""
+LENGTH_QUANTILES = (0.05, 0.25, 0.5, 0.75, 0.95)
+WILSON_Z = 1.96
+
+REVIEW_PER_DIRECTION = 30
+REVIEW_FILENAME = "manual_review.csv"
+REVIEW_DIR_MESH_URGENT = "mesh_urgente_llm_nao"
+REVIEW_DIR_LLM_URGENT = "llm_urgente_mesh_nao"
+REVIEW_DIRECTIONS = (REVIEW_DIR_MESH_URGENT, REVIEW_DIR_LLM_URGENT)
+REVIEW_VERDICTS = ("mesh_correto", "llm_correto", "ambiguo")
+REVIEW_REASONS = (
+    "achado_leve_regra_gravidade",
+    "achado_resolvido_ou_cronico",
+    "negacao_mal_lida",
+    "incerteza_no_texto",
+    "termo_mesh_amplo",
+    "lacuna_taxonomia",
+    "erro_mesh",
+    "erro_llm",
+    "texto_insuficiente",
+)
+"""Vocabulário fixo de motivos da adjudicação manual (nenhum texto livre vai ao CSV)."""
+REVIEW_COLUMNS = (
+    "report_id",
+    "direction",
+    "mesh_label",
+    "llm_label",
+    "mesh_terms",
+    "verdict",
+    "reason_code",
+)
+"""Únicas colunas permitidas em ``manual_review.csv`` (sem texto de laudo: licença CC BY-NC-ND)."""

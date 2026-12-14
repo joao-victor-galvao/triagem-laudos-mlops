@@ -85,6 +85,7 @@ triagem-laudos-mlops/
 │   ├── data/        ingest · validate · labeling · preprocess · split · noise
 │   ├── models/      baseline_rules · train · evaluate · gate · export_onnx · registry
 │   ├── inference/   predictor (Protocol) · sklearn_predictor · onnx_predictor
+│   ├── analysis/    avaliação crítica do dataset (curva de aprendizado, concordância MeSH x LLM, revisão manual)
 │   ├── orchestration/ steps (passos do pipeline, usados pelo CLI e pela DAG) · reporting
 │   ├── api/         main · schemas · metrics · routes/
 │   └── benchmark/   latency · timing · compare · compare_report · prepare_models · load
@@ -95,7 +96,7 @@ triagem-laudos-mlops/
 ├── tests/           unit/ · api/ · dag/ (só com Airflow instalado) · onnx_parity/ · fixtures/
 ├── models/          modelo campeão versionado
 ├── reports/         métricas, latência, curvas, figuras
-├── docs/            adr/ · arquitetura · avaliação do dataset · roteiro do vídeo
+├── docs/            adr/ · avaliacao_dataset.md · roteiro_video.md · imagens/
 ├── docker-compose.yml   (perfis: padrão = api+prometheus+grafana; airflow; dev)
 └── .github/            workflows/ (ci · pr-title · release) · dependabot.yml
 ```
@@ -215,3 +216,24 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
   modelos lineares e nas árvores ela não tem efeito e não é usada em produção.
 - `models/champion/` continua sendo o da onda 1, agora com `model.onnx` e o bloco `parity`; depois de
   qualquer execução da DAG, `git checkout -- models/champion` (confira que o `model.onnx` é o da onda 1).
+
+---
+
+## 9. Avaliação crítica do dataset
+
+| Tarefa | Comando |
+|---|---|
+| Baixar os rótulos do segundo rotulador (LLM, MIT; opcional) | `docker compose run --rm dev python -m triage.analysis download-llm-labels` |
+| Todas as análises automáticas (~10 min) | `docker compose run --rm dev python -m triage.analysis all` |
+| Uma análise (`learning-curve`, `urgent-ci`, `agreement`, `severity`, `baseline-gain`, `grouped-vs-naive`, `coverage`) | `docker compose run --rm dev python -m triage.analysis <nome>` |
+| Revisão manual: ler os casos sorteados (texto só na tela) | `docker compose run --rm dev python -m triage.analysis review-sample` |
+| Revisão manual: montar o CSV e resumir | `... review-assemble --verdicts <csv report_id,verdict,reason_code>` e `... review-summary` |
+
+- As análises são **descritivas**: medem consequências de decisões já tomadas. **Nunca** troque campeão,
+  limiar ou regra por causa delas (regra de ouro 6). Resultados em `reports/dataset/` (JSON, PNG, CSV);
+  a leitura crítica está em `docs/avaliacao_dataset.md`.
+- **Licença CC BY-NC-ND:** nada de texto de laudo em arquivo versionado. `reports/dataset/manual_review.csv`
+  só pode ter as colunas de `config.REVIEW_COLUMNS` (IDs, rótulos, termos MeSH, veredito e código de
+  motivo de vocabulário fechado); há teste que garante isso.
+- Os critérios de "incipiente" (`LEARNING_CURVE_STRONG_GAIN`, `URGENT_CI_MAX_HALF_WIDTH`,
+  `LABEL_NOISE_MAX_RATE`, `BASELINE_MIN_GAIN`) ficam em `config.py`; não os mexa depois de ver o resultado.
