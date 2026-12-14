@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Caches e cobertura
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Segredos e ambiente local
+.env
+
+# Dados (não versionados: licença CC BY-NC-ND) e artefatos locais
+/data/
+models/registry/
+reports/tmp/
+
+# IDEs e sistema
+.idea/
+.vscode/
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Planejamento local
+PLANO.md
