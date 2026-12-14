@@ -36,3 +36,10 @@ updates:
     groups:
       docker-minor-patch:
         update-types: [minor, patch]
+    # O projeto fixa Python 3.12 (pyproject e constraints do Airflow): ignorar saltos de versão
+    # do Python e do Airflow na tag da imagem base; patches de segurança continuam chegando.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: apache/airflow
+        update-types: ["version-update:semver-major"]
