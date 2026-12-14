@@ -277,7 +277,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * sum(rate(http_requests_total{status=~\"5..\"}[1m])) / sum(rate(http_requests_total[1m]))",
+          "expr": "100 * (sum(rate(http_requests_total{status=~\"5..\"}[1m])) or vector(0)) / sum(rate(http_requests_total[1m]))",
           "legendFormat": "5xx (servidor)",
           "refId": "A",
           "editorMode": "code",
@@ -857,7 +857,12 @@
             "align": "auto"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Versão" },
+            "properties": [{ "id": "custom.width", "value": 250 }]
+          }
+        ]
       },
       "options": {
         "showHeader": true,
