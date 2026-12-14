@@ -10,6 +10,8 @@ services:
       target: dev
     volumes:
       - .:/app
+      # Credencial do Kaggle (somente leitura); defina KAGGLE_DIR no .env (ver .env.example).
+      - ${KAGGLE_DIR:-./.kaggle-missing}:/home/dev/.kaggle:ro
     working_dir: /app
 
   # Serviços futuros (perfil padrão, sobem com `docker compose up`):
