@@ -141,6 +141,8 @@ THRESHOLD_GRID = tuple(round(0.05 * i, 2) for i in range(1, 20))
 """Limiares candidatos para P(urgente): 0,05 a 0,95."""
 
 DEFAULT_URGENT_THRESHOLD = 0.5
+DECISION_TOLERANCE = 1e-6
+"""Tolerância numérica da regra de decisão (float32 do ONNX x float64 do sklearn)."""
 TIE_TOLERANCE = 0.005
 """Diferença de F2 abaixo da qual dois candidatos são considerados empatados."""
 
@@ -167,7 +169,23 @@ VERSION_HASH_CHARS = 8
 
 # --- Inferência e API --------------------------------------------------------------------------
 ONNX_FILENAME = "model.onnx"
-"""Artefato ONNX do campeão (gerado na Etapa 4)."""
+"""Artefato ONNX da versão (gerado na exportação, logo após a avaliação)."""
+ONNX_INT8_FILENAME = "model.int8.onnx"
+"""Variante int8 (quantização dinâmica); experimental, só existe com operadores quantizáveis."""
+ONNX_OPSET = 17
+"""Opset do domínio padrão do ONNX usado na exportação."""
+ONNX_ML_OPSET = 3
+"""Opset do domínio ``ai.onnx.ml`` (TfIdfVectorizer, LinearClassifier, árvores)."""
+ONNX_INPUT_NAME = "text"
+ONNX_OUTPUT_NAME = "probabilities"
+ONNX_TOKEN_EXPRESSION = r"[a-zA-Z0-9_]{2,}"
+"""Tokenizador do grafo: equivale ao token_pattern padrão do sklearn para texto ASCII."""
+PARITY_MIN_AGREEMENT = 0.995
+"""Concordância mínima de classe (após o limiar) entre sklearn e ONNX para promover."""
+PARITY_MAX_PROB_DIFF = 1e-4
+"""Diferença absoluta máxima tolerada entre as probabilidades dos dois backends."""
+PARITY_KEY = "parity"
+ONNX_OPSET_KEY = "onnx_opset"
 
 API_TITLE = "Triagem de laudos de raio-X de tórax"
 API_PREFIX_ADMIN = "/admin"
@@ -208,9 +226,6 @@ GATE_REPORT_SUBDIR = "gate"
 TRAINING_REPORT_SUBDIR = "training"
 TRAINING_LATEST_REPORT = "latest.md"
 
-ONNX_PARITY_PENDING_REASON = "paridade ONNX: entra na Etapa 4"
-"""Motivo registrado enquanto a checagem de paridade ONNX não existe (hoje sempre aprovada)."""
-
 RELOAD_PATH = "/admin/reload"
 RELOAD_TIMEOUT_S = 30.0
 RELOAD_RETRIES = 3
@@ -249,3 +264,14 @@ LOAD_DEFAULT_INVALID_FRACTION = 0.02
 LOAD_DEFAULT_CONCURRENCY = 4
 LOAD_BATCH_RANGE = (2, 16)
 """Tamanho mínimo e máximo dos lotes gerados pelo gerador de carga."""
+
+# --- Benchmark comparativo sklearn x ONNX ------------------------------------------------------
+BENCH_MODELS_SUBDIR = "bench"
+"""Pasta (dentro de ``models/``) dos artefatos de benchmark; ignorada pelo git."""
+BENCH_MODELS = ("logreg", "linearsvc", "random_forest")
+"""Modelos comparados no benchmark; o campeão da onda 1 é o ``logreg``."""
+BENCH_EXTRA_MODELS = ("complement_nb",)
+"""Modelo extra (único com operador quantizável): vai numa tabela à parte, de quantização."""
+BENCH_WAVE = 1
+"""Onda de treino dos modelos do benchmark (a do campeão versionado)."""
+COMPARISON_LABEL = "comparison"

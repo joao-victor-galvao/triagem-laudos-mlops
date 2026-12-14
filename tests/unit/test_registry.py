@@ -60,3 +60,15 @@ def test_dump_json_handles_numpy(tmp_path: Path) -> None:
     assert json.loads(path.read_text(encoding="utf-8")) == {"a": 0.5, "b": [1, 2], "c": 3}
     with pytest.raises(TypeError):
         registry.dump_json({"x": object()}, path)
+
+
+def test_onnx_is_saved_and_promoted_when_present(tmp_path: Path) -> None:
+    registry_dir, champion = tmp_path / "registry", tmp_path / "champion"
+    onnx = tmp_path / "x.onnx"
+    onnx.write_bytes(b"onnx")
+    registry.save_version(_model(), _meta("v1"), registry_dir, onnx_path=onnx)
+    registry.promote("v1", registry_dir, champion)
+
+    assert (registry_dir / "v1" / "model.onnx").read_bytes() == b"onnx"
+    assert (champion / "model.onnx").read_bytes() == b"onnx"
+    assert registry.load_metadata(champion) == {"version": "v1", "threshold": 0.4}

@@ -92,7 +92,7 @@ triagem-laudos-mlops/
 ├── docker/          app.Dockerfile (estágios base, dev, api) · airflow.Dockerfile
 ├── monitoring/      prometheus/ (config e alertas) · grafana/ (provisionamento e dashboards)
 ├── scripts/         load_test · download_data
-├── tests/           unit/ · api/ · dag/ (só com Airflow instalado) · onnx/ · fixtures/
+├── tests/           unit/ · api/ · dag/ (só com Airflow instalado) · onnx_parity/ · fixtures/
 ├── models/          modelo campeão versionado
 ├── reports/         métricas, latência, curvas, figuras
 ├── docs/            adr/ · arquitetura · avaliação do dataset · roteiro do vídeo
