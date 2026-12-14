@@ -57,16 +57,21 @@ def _label_series(raw: pd.DataFrame, *, use_severity: bool) -> pd.Series:
 
 
 def resolve_conflicts(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """Dá a textos idênticos o rótulo mais grave entre os seus rótulos.
+    """Unifica o rótulo de textos idênticos: voto da maioria; empate vai ao mais grave.
+
+    Uma anotação isolada divergente não contamina um grupo grande (49 normais e 1 atenção
+    ficam normais). Em empate (ex.: 1 x 1) vale o rótulo mais grave, decisão conservadora.
 
     Returns:
         O DataFrame ajustado e quantas linhas tiveram o rótulo alterado.
     """
-    rank = df[COL_LABEL].map(severity_rank)
-    worst = rank.groupby(df[COL_GROUP]).transform("max")
-    changed = int((rank != worst).sum())
+    rank = df[COL_LABEL].map(severity_rank).rename("rank")
+    votes = rank.groupby([df[COL_GROUP], rank]).size().rename("votes").reset_index()
+    winners = votes.sort_values(["votes", "rank"]).groupby(COL_GROUP).tail(1)
+    winning_rank = df[COL_GROUP].map(winners.set_index(COL_GROUP)["rank"])
+    changed = int((rank != winning_rank).sum())
     resolved = df.copy()
-    resolved[COL_LABEL] = worst.map(lambda value: SEVERITY_ORDER[int(value)].value)
+    resolved[COL_LABEL] = winning_rank.map(lambda value: SEVERITY_ORDER[int(value)].value)
     return resolved, changed
 
 

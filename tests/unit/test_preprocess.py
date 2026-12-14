@@ -59,7 +59,7 @@ def test_resolve_conflicts_counts_changes() -> None:
     resolved, changed = resolve_conflicts(frame)
 
     assert changed == 1
-    assert list(resolved["label"]) == ["atencao", "atencao"]
+    assert list(resolved["label"]) == ["atencao", "atencao"]  # empate 1 x 1: mais grave
 
 
 def test_forbidden_columns_never_reach_features() -> None:
@@ -75,3 +75,27 @@ def test_severity_flag_changes_label() -> None:
 
     assert build_dataset(raw)["label"].iloc[0] == "atencao"
     assert build_dataset(raw, use_severity=False)["label"].iloc[0] == "urgente"
+
+
+def test_majority_vote_beats_isolated_annotation() -> None:
+    frame = pd.DataFrame({"label": ["normal"] * 49 + ["atencao"], "group": ["g"] * 50})
+
+    resolved, changed = resolve_conflicts(frame)
+
+    assert set(resolved["label"]) == {"normal"}
+    assert changed == 1
+
+
+def test_tie_goes_to_most_severe() -> None:
+    frame = pd.DataFrame(
+        {
+            "label": ["normal", "atencao", "atencao", "urgente", "normal", "urgente"],
+            "group": list("aabbcc"),
+        }
+    )
+
+    resolved, changed = resolve_conflicts(frame)
+
+    expected = ["atencao", "atencao", "urgente", "urgente", "urgente", "urgente"]
+    assert list(resolved["label"]) == expected
+    assert changed == 3
