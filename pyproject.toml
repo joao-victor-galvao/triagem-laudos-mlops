@@ -54,3 +54,4 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --cov=triage --cov-report=term-missing --cov-fail-under=85"
+filterwarnings = ["ignore:.C. was deprecated:FutureWarning"]
