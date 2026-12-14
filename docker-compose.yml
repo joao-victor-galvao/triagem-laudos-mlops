@@ -4,6 +4,9 @@
 x-airflow-common: &airflow-common
   profiles: ["airflow"]
   image: triage-laudos-airflow
+  # Mesmo uid do serviço `dev` (1000), dono dos arquivos de data/ e models/ no repositório: assim
+  # o Airflow escreve nas mesmas pastas. Em Linux com outro uid, defina AIRFLOW_UID no .env.
+  user: "${AIRFLOW_UID:-1000}:0"
   build:
     context: .
     dockerfile: docker/airflow.Dockerfile

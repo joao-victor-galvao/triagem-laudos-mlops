@@ -12,6 +12,9 @@ from airflow.sdk import Param, dag, task
 
 VENV_PYTHON = "/opt/triage-venv/bin/python"
 """Python do venv do projeto (ver docker/airflow.Dockerfile)."""
+VENV_TASK = {"python": VENV_PYTHON, "expect_airflow": False, "expect_pendulum": False}
+"""Opções do @task.external_python: o venv do projeto não tem Airflow nem pendulum (isolamento),
+então o operador não deve esperar o contexto do Airflow lá dentro."""
 
 DOC_MD = """
 ### Retreino por ondas com quality gate
@@ -76,7 +79,8 @@ IO_RETRY_DELAY = timedelta(seconds=30)
     dag_id="triage_training",
     description="Retreino por ondas com quality gate, promoção e recarga da API.",
     schedule="@weekly",
-    start_date=datetime(2026, 12, 1, tzinfo=UTC),
+    # A 1ª execução agendada é o primeiro domingo após esta data (sem "recuperar" o passado).
+    start_date=datetime(2026, 12, 14, tzinfo=UTC),
     catchup=False,
     is_paused_upon_creation=False,
     max_active_runs=1,
@@ -88,28 +92,28 @@ IO_RETRY_DELAY = timedelta(seconds=30)
 def triage_training():
     """Define as tarefas e a ordem do retreino."""
 
-    @task.external_python(python=VENV_PYTHON, retries=IO_RETRIES, retry_delay=IO_RETRY_DELAY)
+    @task.external_python(**VENV_TASK, retries=IO_RETRIES, retry_delay=IO_RETRY_DELAY)
     def ingest() -> dict:
         """Garante o arquivo bruto (baixa do Kaggle só se faltar) e registra o SHA-256."""
         from triage.orchestration import steps
 
         return steps.ingest(steps.init_run())
 
-    @task.external_python(python=VENV_PYTHON)
+    @task.external_python(**VENV_TASK)
     def validate_and_build() -> dict:
         """Rotula, limpa e valida o dataset; grava data/processed/dataset.parquet."""
         from triage.orchestration import steps
 
         return steps.build_and_validate(steps.init_run())
 
-    @task.external_python(python=VENV_PYTHON)
+    @task.external_python(**VENV_TASK)
     def split() -> dict:
         """Cria ou reutiliza o split: o holdout fica congelado."""
         from triage.orchestration import steps
 
         return steps.split(steps.init_run())
 
-    @task.external_python(python=VENV_PYTHON)
+    @task.external_python(**VENV_TASK)
     def train(wave: int | None, label_noise: float) -> dict:
         """Treina os candidatos só com a onda e registra a versão (com ruído opcional)."""
         from triage.orchestration import steps
@@ -119,14 +123,14 @@ def triage_training():
             settings, steps.resolve_wave(settings, wave), label_noise=float(label_noise)
         )
 
-    @task.external_python(python=VENV_PYTHON)
+    @task.external_python(**VENV_TASK)
     def evaluate(trained: dict) -> dict:
         """Avalia a versão no holdout fixo e grava as métricas no metadata."""
         from triage.orchestration import steps
 
         return steps.evaluate(steps.init_run(), trained["version"])
 
-    @task.external_python(python=VENV_PYTHON)
+    @task.external_python(**VENV_TASK)
     def quality_gate(trained: dict, evaluated: dict) -> dict:
         """Compara candidato e campeão no mesmo holdout e grava o gate.json."""
         from triage.orchestration import steps
@@ -138,14 +142,14 @@ def triage_training():
         """Segue para a promoção só se o gate aprovou."""
         return "promote" if gate["promote"] else "skip_promotion"
 
-    @task.external_python(python=VENV_PYTHON)
+    @task.external_python(**VENV_TASK)
     def promote(evaluated: dict) -> dict:
         """Copia a versão aprovada para models/champion."""
         from triage.orchestration import steps
 
         return steps.promote(steps.init_run(), evaluated["version"])
 
-    @task.external_python(python=VENV_PYTHON, retries=IO_RETRIES + 1, retry_delay=IO_RETRY_DELAY)
+    @task.external_python(**VENV_TASK, retries=IO_RETRIES + 1, retry_delay=IO_RETRY_DELAY)
     def reload_api(promoted: dict) -> dict:
         """Pede à API que recarregue o campeão (POST /admin/reload)."""
         from triage.orchestration import steps
