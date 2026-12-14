@@ -1,0 +1,35 @@
+name: Título do PR
+
+# Roda em pull_request_target porque só lê o título (não faz checkout nem executa código do PR),
+# o que permite validar também PRs de forks e do Dependabot sem expor segredos.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  pr-title:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar o título do PR
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Tipos aceitos: o assunto é livre (PT-BR); o escopo é opcional.
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          requireScope: false
