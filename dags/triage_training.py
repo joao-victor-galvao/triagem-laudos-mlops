@@ -131,7 +131,7 @@ def triage_training():
         return steps.evaluate(steps.init_run(), trained["version"])
 
     @task.external_python(**VENV_TASK)
-    def quality_gate(trained: dict, evaluated: dict) -> dict:
+    def quality_gate(evaluated: dict) -> dict:
         """Compara candidato e campeão no mesmo holdout e grava o gate.json."""
         from triage.orchestration import steps
 
@@ -143,11 +143,11 @@ def triage_training():
         return "promote" if gate["promote"] else "skip_promotion"
 
     @task.external_python(**VENV_TASK)
-    def promote(evaluated: dict) -> dict:
+    def promote(gate: dict) -> dict:
         """Copia a versão aprovada para models/champion."""
         from triage.orchestration import steps
 
-        return steps.promote(steps.init_run(), evaluated["version"])
+        return steps.promote(steps.init_run(), gate["candidate"]["version"])
 
     @task.external_python(**VENV_TASK, retries=IO_RETRIES + 1, retry_delay=IO_RETRY_DELAY)
     def reload_api(promoted: dict) -> dict:
@@ -176,11 +176,11 @@ def triage_training():
         label_noise="{{ params.label_noise }}",
     )
     evaluated = evaluate(trained)
-    gate = quality_gate(trained, evaluated)
+    gate = quality_gate(evaluated)
     branch = branch_on_gate(gate)
 
     ingested >> built >> splitted >> trained
-    promoted = promote(evaluated)
+    promoted = promote(gate)
     branch >> [promoted, skip_promotion(gate)]
     reload_api(promoted)
 
