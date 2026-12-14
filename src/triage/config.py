@@ -215,3 +215,37 @@ RELOAD_PATH = "/admin/reload"
 RELOAD_TIMEOUT_S = 30.0
 RELOAD_RETRIES = 3
 RELOAD_BACKOFF_S = 5.0
+
+# --- Métricas Prometheus -----------------------------------------------------------------------
+METRICS_PATH = "/metrics"
+METRIC_UNMATCHED_ROUTE = "unmatched"
+"""Valor do rótulo ``route`` quando nenhuma rota casou (limita a cardinalidade)."""
+METRIC_OTHER_METHOD = "OTHER"
+"""Valor do rótulo ``method`` para métodos HTTP fora da lista padrão (limita a cardinalidade)."""
+LATENCY_BUCKETS_S = (
+    0.0005,
+    0.001,
+    0.0025,
+    0.005,
+    0.0075,
+    0.01,
+    0.025,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1,
+    2.5,
+)
+"""Buckets de latência (s) com resolução de ms; o SLO de 50 ms é um dos limites."""
+CONFIDENCE_BUCKETS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
+TEXT_LENGTH_BUCKETS = (100, 250, 500, 1000, 2000, 5000, 20000)
+
+# --- Gerador de carga --------------------------------------------------------------------------
+LOAD_DEFAULT_RPS = 20.0
+LOAD_DEFAULT_DURATION_S = 60.0
+LOAD_DEFAULT_BATCH_FRACTION = 0.1
+LOAD_DEFAULT_INVALID_FRACTION = 0.02
+LOAD_DEFAULT_CONCURRENCY = 4
+LOAD_BATCH_RANGE = (2, 16)
+"""Tamanho mínimo e máximo dos lotes gerados pelo gerador de carga."""

@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -31,7 +31,7 @@ jobs:
         run: pipx install "poetry==${POETRY_VERSION}"
 
       - name: Cache do virtualenv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/pypoetry/virtualenvs
           key: venv-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('poetry.lock') }}
@@ -55,10 +55,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -66,7 +66,7 @@ jobs:
         run: pipx install "poetry==${POETRY_VERSION}"
 
       - name: Cache do virtualenv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/pypoetry/virtualenvs
           key: venv-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('poetry.lock') }}
@@ -84,10 +84,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -104,6 +104,39 @@ jobs:
         # ambiente (só Airflow) não tem. --no-cov: a cobertura de 85% é do job `tests`.
         run: pytest tests/dag --confcutdir=tests/dag --no-cov
 
+  monitoring-check:
+    name: Monitoramento (Prometheus e dashboard)
+    runs-on: ubuntu-latest
+    env:
+      # Mesma tag do docker-compose.yml (fonte única da versão do Prometheus).
+      PROMETHEUS_COMPOSE_FILE: docker-compose.yml
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Descobrir a imagem do Prometheus no compose
+        run: |
+          IMAGE=$(sed -n 's/^    image: \(prom\/prometheus:.*\)$/\1/p' "${PROMETHEUS_COMPOSE_FILE}")
+          echo "Imagem: ${IMAGE}"
+          echo "PROMETHEUS_IMAGE=${IMAGE}" >> "${GITHUB_ENV}"
+
+      - name: promtool check config
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "${PWD}/monitoring/prometheus:/etc/prometheus:ro" \
+            "${PROMETHEUS_IMAGE}" check config /etc/prometheus/prometheus.yml
+
+      - name: promtool check rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "${PWD}/monitoring/prometheus:/etc/prometheus:ro" \
+            "${PROMETHEUS_IMAGE}" check rules /etc/prometheus/alerts.yml
+
+      - name: Validar o dashboard do Grafana (JSON, uid e painéis)
+        run: |
+          jq -e '.uid == "triage-api" and ([.panels[] | select(.type != "row")] | length) >= 9' \
+            monitoring/grafana/dashboards/triage-api.json
+
   docker:
     name: Imagem da API (build e smoke test)
     runs-on: ubuntu-latest
@@ -113,13 +146,13 @@ jobs:
       SMOKE_ADMIN_TOKEN: token-de-teste-ci
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Construir o estágio api (com cache)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/app.Dockerfile

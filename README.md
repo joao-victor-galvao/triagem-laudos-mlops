@@ -147,6 +147,7 @@ curl -s -X POST http://localhost:8000/admin/reload -H "X-Admin-Token: $ADMIN_TOK
 | `ci.yml` › `quality` | `poetry check --lock`, ruff (lint e formato) e mypy strict | sim |
 | `ci.yml` › `tests` | pytest com cobertura >= 85%, só dados sintéticos (offline) | sim |
 | `ci.yml` › `dag-check` | instala o Airflow na versão da imagem (constraints oficiais, Python 3.12) e valida a DAG: import sem erros, tarefas, ordem, params, agenda e `catchup` | sim |
+| `ci.yml` › `monitoring-check` | `promtool check config` e `check rules` (container `prom/prometheus`, mesma tag do compose) e validação do dashboard do Grafana | sim |
 | `ci.yml` › `docker` | build do estágio `api` e smoke test (`/ready` e `/predict`) | sim |
 | `pr-title.yml` | título do PR em Conventional Commits (`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`) | sim |
 | `release.yml` (CD) | em push na `main` e tags `v*`: build, smoke test e publicação no GHCR | n/a |
@@ -161,6 +162,96 @@ artefato publicado sobe; a qualidade do código já é exigida no PR que chega �
 ```bash
 docker run --rm -p 8000:8000 -e ADMIN_TOKEN=troque-me ghcr.io/joao-victor-galvao/triagem-laudos-mlops-api:latest
 ```
+
+## Monitoramento
+
+`docker compose up -d --build` sobe a API, o Prometheus e o Grafana (perfil padrão); o dashboard já
+vem provisionado como código (`monitoring/grafana/`), sem nenhum clique.
+
+| Serviço | URL | Acesso |
+|---|---|---|
+| API | <http://localhost:8000> (métricas em `/metrics`) | n/a |
+| Prometheus | <http://localhost:9090> (alertas em `/alerts`) | n/a |
+| Grafana | <http://localhost:3000> (abre direto no dashboard) | **anônimo somente leitura** (Viewer) para a demo; para editar, entre com `admin` e a senha `GRAFANA_ADMIN_PASSWORD` do `.env` (padrão `admin`) |
+
+```bash
+docker compose up -d --build                  # API + Prometheus + Grafana
+scripts/load_test.sh                          # 3 min a 20 req/s, para os gráficos ganharem dados
+docker compose --profile bench run --rm bench python -m triage.benchmark.load \
+    --url http://api:8000 --rps 50 --duration 60 --invalid-fraction 0.1   # carga customizada
+```
+
+O gerador de carga (`triage.benchmark.load`) mistura `/predict`, `/predict/batch` (`--batch-fraction`,
+2 a 16 laudos) e requisições inválidas que geram 422 (`--invalid-fraction`), com laudos reais do
+holdout (ou sintéticos, sem dados), taxa controlada (`--rps`), `--concurrency` e `--seed`. Ao final
+imprime o resumo (enviadas, por status e latência p50/p95/p99 vista pelo cliente).
+
+![Dashboard do Grafana](docs/imagens/grafana-dashboard.png)
+
+### Métricas da API
+
+Instrumentação em `src/triage/api/metrics.py` (registro próprio por aplicação) e no middleware
+ASGI existente, que reaproveita o mesmo cronômetro do log.
+
+| Métrica | Tipo | Rótulos | O que mede |
+|---|---|---|---|
+| `http_requests_total` | counter | `method`, `route`, `status` | requisições HTTP; `route` é o **template** (`/predict`), nunca o caminho cru (sem rota casada: `unmatched`) |
+| `http_request_duration_seconds` | histogram | `method`, `route` | latência ponta a ponta; buckets de 0,5 ms a 2,5 s |
+| `http_requests_in_flight` | gauge | n/a | requisições em andamento |
+| `model_inference_duration_seconds` | histogram | `backend`, `endpoint` | só o tempo do modelo |
+| `predictions_total` | counter | `label` | laudos por classe prevista (o lote conta cada laudo) |
+| `prediction_confidence` | histogram | `label` | probabilidade da classe prevista |
+| `request_text_length_chars` | histogram | n/a | tamanho de cada laudo recebido (indicador de mudança na entrada) |
+| `model_info` | gauge (=1) | `version`, `backend`, `candidate`, `wave` | modelo em produção; ao recarregar, a série antiga é removida |
+| `model_reloads_total` | counter | `result` | recargas (`success` ou `failure`) |
+
+`/metrics` e `/health` aparecem em `http_requests_total` (são requisições HTTP), mas nunca em
+`predictions_total`. **Nenhum rótulo contém texto de laudo** (só tamanho, classe, versão e nomes de
+rota/backend), e a cardinalidade é limitada por construção.
+
+### Dashboard "Triagem de laudos — API" (`uid: triage-api`, 14 painéis em 3 linhas)
+
+| Linha | Painel | O que mostra |
+|---|---|---|
+| Tráfego e saúde | API no ar | `up` do alvo `triage-api` |
+| | Alertas disparando | contagem de alertas em disparo (detalhes no Prometheus, `/alerts`) |
+| | Requisições por segundo, por rota | `rate(http_requests_total)` por `route` |
+| | Taxa de erro (%) | duas séries, 5xx e 4xx sobre o total, com linhas em 1% e 5% |
+| | Requisições em andamento | `http_requests_in_flight` |
+| Latência | Latência HTTP do /predict (p50, p95, p99) | em ms, **linha do SLO em 50 ms** |
+| | Latência só do modelo, por backend | p50 e p95 de `model_inference_duration_seconds` |
+| | Distribuição da latência do /predict | mapa de calor dos buckets |
+| Modelo | % de laudos urgentes | faixa esperada 3% a 30% (treino ~9%) |
+| | Classes previstas (laudos/s, empilhado) | `predictions_total` por classe |
+| | Modelo em produção | tabela com os rótulos de `model_info` (muda ao vivo na promoção) |
+| | Confiança da predição, por classe | mediana e média |
+| | Tamanho do laudo recebido (p50 e p95) | `request_text_length_chars` |
+| | Recargas do modelo | `model_reloads_total` por resultado |
+
+### Alertas (`monitoring/prometheus/alerts.yml`)
+
+Avaliados a cada 5 s e visíveis em <http://localhost:9090/alerts> (sem Alertmanager: fora do escopo do lab).
+
+| Alerta | Condição | `for` | Severidade |
+|---|---|---|---|
+| `ApiDown` | `up{job="triage-api"} == 0` | 1 min | critical |
+| `HighLatencyP95` | p95 de `/predict` acima de 50 ms (o SLO) | 2 min | warning |
+| `ServerErrorRate` | respostas 5xx acima de 1% do total | 2 min | critical |
+| `ClientErrorRate` | respostas 4xx acima de 5% do total | 5 min | warning |
+| `UrgentRateShift` | fração de `urgente` em 15 min fora de 3% a 30% (mín. 100 laudos) | 10 min | info |
+
+Escolhas: os erros são separados em **5xx** (falha do servidor, limiar de 1%, crítico) e **4xx**
+(por exemplo 422 de validação, limiar de 5%, aviso): um pouco de 4xx é normal e o gerador de carga
+envia 2% de requisições inválidas de propósito, então a demo não dispara alerta; um salto grande
+de 4xx indica cliente quebrado ou mudança de contrato. O `UrgentRateShift` é um
+sinal de **mudança na distribuição de saída** (a prevalência de urgentes no treino é ~9%), e não
+prova, por si só, que o modelo piorou.
+
+### Validação
+
+`promtool check config` e `promtool check rules` rodam no job `monitoring-check` do CI, na mesma tag
+do Prometheus do compose; os testes de `tests/unit/test_monitoring.py` conferem o dashboard (uid,
+painéis, limiar do SLO, PromQL só com métricas existentes) e os alertas.
 
 ## Arquitetura em nuvem
 

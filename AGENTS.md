@@ -87,7 +87,7 @@ triagem-laudos-mlops/
 │   ├── inference/   predictor (Protocol) · sklearn_predictor · onnx_predictor
 │   ├── orchestration/ steps (passos do pipeline, usados pelo CLI e pela DAG) · reporting
 │   ├── api/         main · schemas · metrics · routes/
-│   └── benchmark/   latency
+│   └── benchmark/   latency · load
 ├── dags/            DAG do Airflow (retreino com quality gate)
 ├── docker/          app.Dockerfile (estágios base, dev, api) · airflow.Dockerfile
 ├── monitoring/      prometheus/ (config e alertas) · grafana/ (provisionamento e dashboards)
@@ -156,3 +156,31 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
   Depois de qualquer execução da DAG ou de `--promote`, restaure com
   `git checkout -- models/champion` antes de commitar. `models/registry/` nunca é versionado; as
   evidências da demo (`reports/gate/`, `reports/training/`, `reports/airflow_demo.md`) são.
+
+---
+
+## 8. Monitoramento (Prometheus e Grafana)
+
+| Tarefa | Comando |
+|---|---|
+| Subir API + Prometheus + Grafana | `docker compose up -d --build` |
+| Prometheus (alertas em `/alerts`) | <http://localhost:9090> |
+| Grafana (anônimo somente leitura; `admin` + `GRAFANA_ADMIN_PASSWORD` para editar) | <http://localhost:3000> |
+| Métricas cruas da API | <http://localhost:8000/metrics> |
+| Gerar carga (3 min a 20 req/s) | `scripts/load_test.sh` ou `docker compose --profile bench run --rm bench python -m triage.benchmark.load --url http://api:8000 --duration 180` |
+| Validar config e regras do Prometheus | `docker run --rm --entrypoint promtool -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" prom/prometheus:v3.5.0 check config /etc/prometheus/prometheus.yml` (e `check rules /etc/prometheus/alerts.yml`; no Git Bash, prefixe com `MSYS_NO_PATHCONV=1`) |
+| Validar workflows | `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7` |
+
+- Métricas ficam em `src/triage/api/metrics.py` (`ApiMetrics`, um `CollectorRegistry` **por aplicação**,
+  para testes isolados). A medição HTTP vive no middleware ASGI (`middleware.py`); a das predições, em
+  `routes.py`. O nome e os rótulos de cada métrica estão no README (seção Monitoramento).
+- **Regra de cardinalidade e privacidade:** rótulos só recebem valores de conjunto pequeno e fixo
+  (classe, backend, endpoint, versão, template de rota). `route` é sempre o **template** da rota
+  (`/predict`), nunca o caminho cru; rota sem casamento vira `unmatched`; método fora da lista padrão vira
+  `OTHER`. **Nunca** coloque texto de laudo, `request_id` ou qualquer valor livre em rótulo. Há teste que
+  garante que o corpo de `/metrics` não contém texto de laudo.
+- Painel e alerta novos entram **com teste** (`tests/unit/test_monitoring.py` exige PromQL só com métricas
+  que existem). O dashboard é JSON provisionado (`monitoring/grafana/dashboards/triage-api.json`,
+  `uid: triage-api`); edite o arquivo, não a UI (o provisionamento não aceita alterações pela UI).
+- Imagens do Prometheus e do Grafana têm **tag fixa** no compose; o CI valida a config com a mesma tag do
+  compose. Ao trocar a versão, mude só o `docker-compose.yml`.
