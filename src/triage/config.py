@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_SEED = 42
@@ -12,6 +12,13 @@ DEFAULT_SEED = 42
 
 ModelBackend = Literal["sklearn", "onnx"]
 """Backends de inferência suportados."""
+
+MAX_TEXT_CHARS = 20_000
+"""Tamanho máximo (caracteres) de um laudo na API; ``Settings.max_text_chars`` só reduz."""
+MAX_BATCH = 64
+"""Máximo de laudos por requisição em lote; ``Settings.max_batch`` só reduz."""
+DEFAULT_API_WARMUP_REQUESTS = 20
+"""Chamadas de aquecimento do modelo na subida da API."""
 
 
 class Settings(BaseSettings):
@@ -45,6 +52,10 @@ class Settings(BaseSettings):
         validation_alias="MODEL_BACKEND",
     )
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
+    admin_token: SecretStr | None = Field(default=None, validation_alias="ADMIN_TOKEN")
+    api_warmup_requests: int = Field(default=DEFAULT_API_WARMUP_REQUESTS, ge=0)
+    max_text_chars: int = Field(default=MAX_TEXT_CHARS, ge=1, le=MAX_TEXT_CHARS)
+    max_batch: int = Field(default=MAX_BATCH, ge=1, le=MAX_BATCH)
 
 
 @lru_cache
@@ -150,3 +161,31 @@ MODEL_FILENAME = "model.joblib"
 METADATA_FILENAME = "metadata.json"
 JOBLIB_COMPRESS = 3
 VERSION_HASH_CHARS = 8
+
+# --- Inferência e API --------------------------------------------------------------------------
+ONNX_FILENAME = "model.onnx"
+"""Artefato ONNX do campeão (gerado na Etapa 4)."""
+
+API_TITLE = "Triagem de laudos de raio-X de tórax"
+API_PREFIX_ADMIN = "/admin"
+ADMIN_TOKEN_HEADER = "X-Admin-Token"
+REQUEST_ID_HEADER = "X-Request-ID"
+REQUEST_ID_MAX_CHARS = 64
+"""Tamanho máximo aceito para um ``X-Request-ID`` vindo do cliente."""
+
+WARMUP_TEXTS = (
+    "the heart is normal in size. the lungs are clear. no pleural effusion or pneumothorax.",
+    "small calcified granuloma in the right upper lobe. mild degenerative changes of the spine.",
+    "large right pneumothorax with pleural effusion and basilar consolidation, likely pneumonia.",
+    "cardiomegaly with pulmonary vascular congestion and bibasilar airspace disease.",
+)
+"""Textos sintéticos fixos do warm-up (escritos para o projeto; não vêm do dataset)."""
+
+# --- Benchmark de latência ---------------------------------------------------------------------
+BENCH_WARMUP = 200
+BENCH_MEASURED = 2_000
+BENCH_BATCH_SIZES = (1, 8, 32)
+BENCH_HTTP_TIMEOUT_S = 30.0
+BENCH_REPORTS_SUBDIR = "latency"
+LATENCY_SLO_P95_MS = 50.0
+"""Meta de serviço: p95 por laudo via HTTP (lote 1) abaixo deste valor, em ms."""
