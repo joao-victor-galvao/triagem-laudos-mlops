@@ -13,7 +13,7 @@ env:
   PYTHON_VERSION: "3.12"
   POETRY_VERSION: "2.5.3"
 
-# Jobs de DAG, ONNX, docker e release entram nas próximas etapas.
+# Jobs de DAG, ONNX e release entram nas próximas etapas.
 jobs:
   quality:
     name: Qualidade (lint e tipos)
@@ -78,3 +78,60 @@ jobs:
 
       - name: Pytest
         run: poetry run pytest
+
+  docker:
+    name: Imagem da API (build e smoke test)
+    runs-on: ubuntu-latest
+    needs: [quality, tests]
+    env:
+      IMAGE: triage-laudos-api:ci
+      SMOKE_ADMIN_TOKEN: token-de-teste-ci
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir o estágio api (com cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/app.Dockerfile
+          target: api
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Subir o container
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            -e ADMIN_TOKEN="${SMOKE_ADMIN_TOKEN}" -e MODEL_BACKEND=sklearn \
+            "${IMAGE}"
+
+      - name: Esperar o /ready (timeout de 90 s)
+        run: |
+          for i in $(seq 1 45); do
+            if curl -fsS http://localhost:8000/ready; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "API não ficou pronta a tempo" >&2
+          docker logs api
+          exit 1
+
+      - name: Smoke test do /predict
+        run: |
+          response=$(curl -fsS -X POST http://localhost:8000/predict \
+            -H 'Content-Type: application/json' \
+            -d '{"text": "Small right pleural effusion. The heart size is normal."}')
+          echo "${response}"
+          echo "${response}" | jq -e '.label | IN("normal", "atencao", "urgente")'
+
+      - name: Logs do container (em caso de falha)
+        if: failure()
+        run: docker logs api
+
+      - name: Derrubar o container
+        if: always()
+        run: docker rm -f api
