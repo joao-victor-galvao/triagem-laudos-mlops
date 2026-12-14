@@ -30,6 +30,7 @@ from triage.config import (
     TEXT_LENGTH_BUCKETS,
 )
 from triage.inference.predictor import Prediction, Predictor
+from triage.labels import LABEL_VALUES
 
 KNOWN_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
 RELOAD_SUCCESS = "success"
@@ -100,6 +101,8 @@ class ApiMetrics:
             ["result"],
             registry=self.registry,
         )
+        for label in LABEL_VALUES:  # séries em 0 desde o início (rate e razões sem "buracos")
+            self.predictions.labels(label=label)
         for result in (RELOAD_SUCCESS, RELOAD_FAILURE):
             self.reloads.labels(result=result)
         self._model_labels: tuple[str, str, str, str] | None = None

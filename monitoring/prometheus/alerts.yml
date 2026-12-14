@@ -1,0 +1,62 @@
+# Regras de alerta da API de triagem (validadas com `promtool check rules` no CI).
+# Os alertas aparecem em http://localhost:9090/alerts; não há Alertmanager (fora do escopo do lab).
+groups:
+  - name: triage-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="triage-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API de triagem fora do ar"
+          description: "O Prometheus não consegue coletar {{ $labels.instance }} há mais de 1 minuto."
+
+      # SLO do projeto: p95 < 50 ms por laudo via HTTP (lote 1, /predict).
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{route="/predict"}[1m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latência p95 do /predict acima do SLO"
+          description: "O p95 do /predict está em {{ $value | humanizeDuration }}, acima do SLO de 50 ms, há mais de 2 minutos."
+
+      # Conta 4xx e 5xx: erros de validação (422) também importam, pois um salto deles indica
+      # cliente quebrado ou mudança no contrato de entrada. Tráfego de prova do gerador de
+      # carga tem 2% de requisições inválidas de propósito, então este alerta pode disparar na demo.
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"[45].."}[1m]))
+          / sum(rate(http_requests_total[1m])) > 0.01
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taxa de erro HTTP acima de 1%"
+          description: "{{ $value | humanizePercentage }} das respostas dos últimos minutos foram 4xx ou 5xx, acima do limite de 1%, há mais de 2 minutos."
+
+      # Sinal de mudança na distribuição de SAÍDA (a prevalência de urgentes no treino é ~9%).
+      # Exige pelo menos 100 laudos na janela para não alarmar com amostra pequena.
+      - alert: UrgentRateShift
+        expr: |
+          (
+            (
+              sum(increase(predictions_total{label="urgente"}[15m]))
+              / sum(increase(predictions_total[15m])) < 0.03
+            ) or (
+              sum(increase(predictions_total{label="urgente"}[15m]))
+              / sum(increase(predictions_total[15m])) > 0.30
+            )
+          )
+          and on() (sum(increase(predictions_total[15m])) >= 100)
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "Fração de laudos urgentes fora da faixa esperada"
+          description: "A fração de laudos classificados como urgentes nos últimos 15 minutos é {{ $value | humanizePercentage }}, fora de 3% a 30% (treino: ~9%). Possível mudança nos dados de entrada ou no modelo."
