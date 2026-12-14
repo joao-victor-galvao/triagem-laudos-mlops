@@ -67,7 +67,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      MODEL_BACKEND: sklearn # passa a "onnx" na Etapa 4
+      MODEL_BACKEND: ${MODEL_BACKEND:-onnx} # "sklearn" para comparar com o backend anterior
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:

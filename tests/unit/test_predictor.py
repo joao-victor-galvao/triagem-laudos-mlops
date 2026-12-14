@@ -6,6 +6,7 @@ import pytest
 from synthetic import REPORT, make_champion
 from triage.inference.factory import load_predictor
 from triage.inference.manager import ModelManager
+from triage.inference.onnx_predictor import OnnxPredictor
 from triage.inference.predictor import Predictor
 from triage.inference.sklearn_predictor import SklearnPredictor
 from triage.labels import Label
@@ -62,7 +63,42 @@ def test_factory_onnx_falls_back_with_warning(
 
     assert predictor.backend == "sklearn"
     assert "onnx" in caplog.text and "sklearn" in caplog.text
-    assert "ausente" in caplog.text
+    assert "não existe" in caplog.text
+
+
+def test_factory_onnx_with_model_uses_onnx_predictor(tmp_path: Path) -> None:
+    champion = make_champion(tmp_path / "c", "v1", with_onnx=True)
+
+    predictor = load_predictor(champion, "onnx")
+
+    assert isinstance(predictor, OnnxPredictor)
+    assert predictor.backend == "onnx" and predictor.version == "v1"
+    assert load_predictor(champion, "sklearn").backend == "sklearn"
+
+
+def test_onnx_predictor_matches_sklearn_predictor(tmp_path: Path) -> None:
+    champion = make_champion(tmp_path / "c", "v1", with_onnx=True)
+    texts = [REPORT, "XXXX The lungs are clear.", "  ", "Calcified granuloma. Stable."]
+    onnx, sk = OnnxPredictor.from_dir(champion), SklearnPredictor.from_dir(champion)
+
+    for a, b in zip(onnx.predict(texts), sk.predict(texts), strict=True):
+        assert a.label is b.label
+        assert set(a.probabilities) == {"atencao", "normal", "urgente"}  # ordem do metadata
+        for name, value in b.probabilities.items():
+            assert a.probabilities[name] == pytest.approx(value, abs=1e-4)
+    assert onnx.metadata["threshold"] == 0.4
+
+
+def test_onnx_predictor_batch_equals_single(tmp_path: Path) -> None:
+    champion = make_champion(tmp_path / "c", "v1", with_onnx=True)
+    predictor = OnnxPredictor.from_dir(champion)
+    texts = [REPORT, "The lungs are clear and no acute disease is seen."]
+
+    batch = predictor.predict(texts)
+    single = [predictor.predict([t])[0] for t in texts]
+
+    assert [p.label for p in batch] == [p.label for p in single]
+    assert predictor.predict([]) == []
 
 
 def test_manager_reload_swaps_atomically(champion: Path) -> None:
