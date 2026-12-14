@@ -104,6 +104,39 @@ jobs:
         # ambiente (só Airflow) não tem. --no-cov: a cobertura de 85% é do job `tests`.
         run: pytest tests/dag --confcutdir=tests/dag --no-cov
 
+  monitoring-check:
+    name: Monitoramento (Prometheus e dashboard)
+    runs-on: ubuntu-latest
+    env:
+      # Mesma tag do docker-compose.yml (fonte única da versão do Prometheus).
+      PROMETHEUS_COMPOSE_FILE: docker-compose.yml
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Descobrir a imagem do Prometheus no compose
+        run: |
+          IMAGE=$(sed -n 's/^    image: \(prom\/prometheus:.*\)$/\1/p' "${PROMETHEUS_COMPOSE_FILE}")
+          echo "Imagem: ${IMAGE}"
+          echo "PROMETHEUS_IMAGE=${IMAGE}" >> "${GITHUB_ENV}"
+
+      - name: promtool check config
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "${PWD}/monitoring/prometheus:/etc/prometheus:ro" \
+            "${PROMETHEUS_IMAGE}" check config /etc/prometheus/prometheus.yml
+
+      - name: promtool check rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "${PWD}/monitoring/prometheus:/etc/prometheus:ro" \
+            "${PROMETHEUS_IMAGE}" check rules /etc/prometheus/alerts.yml
+
+      - name: Validar o dashboard do Grafana (JSON, uid e painéis)
+        run: |
+          jq -e '.uid == "triage-api" and ([.panels[] | select(.type != "row")] | length) >= 9' \
+            monitoring/grafana/dashboards/triage-api.json
+
   docker:
     name: Imagem da API (build e smoke test)
     runs-on: ubuntu-latest
