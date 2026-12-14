@@ -1,0 +1,61 @@
+report_id,direction,mesh_label,llm_label,mesh_terms,verdict,reason_code
+29,mesh_urgente_llm_nao,urgente,atencao,"Cardiomegaly/borderline;Diaphragm/left/elevated;Tube, Inserted/trachea, carina;Airspace Disease/lung/base/left/severe",mesh_correto,lacuna_taxonomia
+160,mesh_urgente_llm_nao,urgente,atencao,Opacity/retrocardiac/mild;Infiltrate/lung/lower lobe/right/patchy;Infiltrate/lung/base/left,mesh_correto,lacuna_taxonomia
+249,mesh_urgente_llm_nao,urgente,atencao,Mass/lung/middle lobe/right,mesh_correto,lacuna_taxonomia
+273,mesh_urgente_llm_nao,urgente,atencao,Cardiomegaly/moderate;Diaphragm/right/elevated/mild;Pulmonary Congestion;Markings/bilateral/bronchovascular/mild,ambiguo,incerteza_no_texto
+568,mesh_urgente_llm_nao,urgente,normal,"Aorta/tortuous;Calcinosis/lung/hilum/lymph nodes;Granulomatous Disease;Lung/hyperdistention;Bone Diseases, Metabolic;Fractures, Bone/humerus;Lung/apex/bilateral/obscured;Kyphosis/thoracic vertebrae/severe",llm_correto,achado_resolvido_ou_cronico
+715,mesh_urgente_llm_nao,urgente,atencao,Diaphragm/right/elevated/chronic;Airspace Disease/lung/base/right/streaky;Pulmonary Atelectasis/base/right,ambiguo,achado_leve_regra_gravidade
+800,mesh_urgente_llm_nao,urgente,atencao,"Cardiomegaly;Aorta, Thoracic/tortuous/severe;Hernia, Hiatal/large;Bone Diseases, Metabolic/thoracic vertebrae/diffuse;Fractures, Bone/thoracic vertebrae;Deformity/thoracic vertebrae/multiple;Humerus/degenerative/severe;Technical Quality of Image Unsatisfactory ",llm_correto,achado_resolvido_ou_cronico
+1064,mesh_urgente_llm_nao,urgente,atencao,Diaphragm/right/elevated;Opacity/lung/base/right;Airspace Disease/lung/base/right;Pulmonary Atelectasis/base/right,ambiguo,incerteza_no_texto
+1171,mesh_urgente_llm_nao,urgente,atencao,Lung/hypoinflation;Markings/bronchovascular;Airspace Disease/lung/base/right,mesh_correto,lacuna_taxonomia
+1197,mesh_urgente_llm_nao,urgente,normal,Pulmonary Congestion/bilateral,llm_correto,termo_mesh_amplo
+1244,mesh_urgente_llm_nao,urgente,atencao,Opacity/lung/base/bilateral;Colonic Interposition/mediastinum;Airspace Disease/lung/base/bilateral,mesh_correto,lacuna_taxonomia
+1355,mesh_urgente_llm_nao,urgente,atencao,Lung/hypoinflation;Markings/bronchovascular;Opacity/lung/base/bilateral/streaky;Pulmonary Atelectasis;Pulmonary Congestion;Technical Quality of Image Unsatisfactory ,ambiguo,incerteza_no_texto
+1401,mesh_urgente_llm_nao,urgente,atencao,Infiltrate/lung/upper lobe/bilateral;Nodule/lung/upper lobe/bilateral,llm_correto,achado_resolvido_ou_cronico
+1513,mesh_urgente_llm_nao,urgente,atencao,Opacity/lung/base/right/streaky;Granulomatous Disease;Pulmonary Atelectasis/lower lobe/right;Infiltrate/lung/lower lobe/right,ambiguo,incerteza_no_texto
+1832,mesh_urgente_llm_nao,urgente,atencao,Cardiomegaly;Opacity/lung/base/left/streaky;Pulmonary Atelectasis;Infiltrate/lung,ambiguo,incerteza_no_texto
+1898,mesh_urgente_llm_nao,urgente,atencao,Cardiac Shadow/enlarged/severe;Markings/lung/base/bilateral/interstitial;Cardiomegaly/severe;Pulmonary Edema/base/bilateral,ambiguo,incerteza_no_texto
+1909,mesh_urgente_llm_nao,urgente,atencao,Infiltrate/lung/middle lobe/right/patchy;Cardiomegaly/mild;Aorta/tortuous;Airspace Disease/lung/middle lobe/right,mesh_correto,lacuna_taxonomia
+2071,mesh_urgente_llm_nao,urgente,atencao,Density/lung/middle lobe/right/round;Pulmonary Congestion/bilateral;Calcinosis/lung/hilum/lymph nodes/left/small,ambiguo,termo_mesh_amplo
+2191,mesh_urgente_llm_nao,urgente,atencao,Cardiomegaly/borderline;Opacity/lung/base/left/retrocardiac;Airspace Disease/lung/base/left,mesh_correto,lacuna_taxonomia
+2570,mesh_urgente_llm_nao,urgente,atencao,"Cardiac Shadow/enlarged;Pericardial Effusion/mild;Pulmonary Congestion;Markings/lung/interstitial;Aorta, Thoracic/tortuous;Cardiomegaly;Pulmonary Edema/mild;Thickening/pleura",ambiguo,achado_leve_regra_gravidade
+3022,mesh_urgente_llm_nao,urgente,atencao,Cavitation/lung/bilateral/multiple;Mass/lung/bilateral/multiple;Nodule/lung/bilateral/multiple,mesh_correto,lacuna_taxonomia
+3058,mesh_urgente_llm_nao,urgente,atencao,Opacity/lung/lingula;Pulmonary Atelectasis/lingula;Infiltrate/lung/lingula,ambiguo,incerteza_no_texto
+3151,mesh_urgente_llm_nao,urgente,atencao,Airspace Disease/lung/lingula,mesh_correto,lacuna_taxonomia
+3334,mesh_urgente_llm_nao,urgente,atencao,"Infiltrate/lung/base/bilateral;Pulmonary Atelectasis/base/bilateral;Catheters, Indwelling/left",ambiguo,incerteza_no_texto
+3399,mesh_urgente_llm_nao,urgente,atencao,Infiltrate/lung/lower lobe/left/patchy/streaky;Pulmonary Atelectasis/lower lobe/left/focal;Pneumonia/lower lobe/left,mesh_correto,lacuna_taxonomia
+3626,mesh_urgente_llm_nao,urgente,atencao,Pleural Effusion/bilateral;Thickening/pleura/bilateral/mild,ambiguo,incerteza_no_texto
+3686,mesh_urgente_llm_nao,urgente,atencao,"Cardiomegaly;Airspace Disease/lung/base/right;Catheters, Indwelling/left",ambiguo,achado_resolvido_ou_cronico
+3740,mesh_urgente_llm_nao,urgente,atencao,Opacity/lung/lower lobe/right/diffuse;Pneumonia/lower lobe/right,mesh_correto,lacuna_taxonomia
+3829,mesh_urgente_llm_nao,urgente,atencao,Cardiomegaly/moderate;Blood Vessels/lung/prominent;Markings/lung/interstitial;Airspace Disease/lung/base/left;Pulmonary Atelectasis/base/left;Infiltrate/lung/base/left;Pulmonary Congestion,ambiguo,achado_resolvido_ou_cronico
+3951,mesh_urgente_llm_nao,urgente,atencao,Opacity/lung/apex/right;Mass/lung/apex/right,mesh_correto,lacuna_taxonomia
+73,llm_urgente_mesh_nao,atencao,urgente,Pleural Effusion/bilateral/small;Pulmonary Atelectasis/base/left;Emphysema,mesh_correto,achado_leve_regra_gravidade
+157,llm_urgente_mesh_nao,normal,urgente,normal,mesh_correto,achado_resolvido_ou_cronico
+206,llm_urgente_mesh_nao,atencao,urgente,Density/lung/lingula;Cardiomegaly/borderline;Aorta/tortuous;Arthritis/spine;Nodule/lung/lower lobe/left,llm_correto,erro_mesh
+295,llm_urgente_mesh_nao,atencao,urgente,"Fractures, Bone/clavicle/left/healed",mesh_correto,achado_resolvido_ou_cronico
+353,llm_urgente_mesh_nao,atencao,urgente,Pulmonary Edema/bilateral/interstitial/mild;Pleural Effusion/right/small;Calcinosis/mediastinum/lymph nodes,ambiguo,achado_leve_regra_gravidade
+403,llm_urgente_mesh_nao,atencao,urgente,"Fractures, Bone/ribs/right/multiple/healed",mesh_correto,achado_resolvido_ou_cronico
+408,llm_urgente_mesh_nao,atencao,urgente,Lung/hypoinflation;Pleural Effusion/bilateral/small,ambiguo,achado_leve_regra_gravidade
+643,llm_urgente_mesh_nao,atencao,urgente,"Fractures, Bone/ribs/left/healed",mesh_correto,achado_resolvido_ou_cronico
+1015,llm_urgente_mesh_nao,atencao,urgente,Opacity/lung/base/bilateral/patchy/streaky;Technical Quality of Image Unsatisfactory ,llm_correto,erro_mesh
+1121,llm_urgente_mesh_nao,atencao,urgente,"Fractures, Bone/ribs/multiple/healed",mesh_correto,achado_resolvido_ou_cronico
+1339,llm_urgente_mesh_nao,atencao,urgente,Pneumothorax/right/small,ambiguo,achado_leve_regra_gravidade
+1444,llm_urgente_mesh_nao,atencao,urgente,"Fractures, Bone/ribs/left/healed;Deformity/spine",mesh_correto,achado_resolvido_ou_cronico
+1485,llm_urgente_mesh_nao,atencao,urgente,"Opacity/lung/base/bilateral;Cicatrix/lung/base/bilateral;Pulmonary Atelectasis/base/bilateral;Osteophyte/thoracic vertebrae/multiple;Calcified Granuloma/lung/hilum/right;Density/costophrenic angle/sulcus/right;Fractures, Bone/ribs/left/healed",mesh_correto,achado_resolvido_ou_cronico
+1600,llm_urgente_mesh_nao,atencao,urgente,"Fractures, Bone/clavicle/right/healed;Aorta, Thoracic/tortuous/mild",mesh_correto,achado_resolvido_ou_cronico
+1683,llm_urgente_mesh_nao,atencao,urgente,"Lung/hypoinflation;Lung/hilum/lymph nodes/bilateral/enlarged;Mediastinum/lymph nodes/enlarged;Trachea, Carina/lymph nodes/enlarged;Cardiac Shadow/enlarged/prominent;Deformity/clavicle/left;Sarcoidosis",mesh_correto,achado_resolvido_ou_cronico
+1829,llm_urgente_mesh_nao,atencao,urgente,Pleural Effusion/bilateral/posterior/mild,mesh_correto,achado_leve_regra_gravidade
+1867,llm_urgente_mesh_nao,atencao,urgente,"Cardiomegaly/mild;Aorta, Thoracic/tortuous;Calcinosis/aorta, thoracic;Opacity/lung/base/bilateral/streaky/mild;Costophrenic Angle/left/blunted;Bone Diseases, Metabolic;Spine/degenerative;Deformity/humerus/right/chronic;Fractures, Bone/ribs/right/multiple/healed;Pulmonary Atelectasis/base/bilateral/mild;Cicatrix/lung/base/bilateral/mild;Pleural Effusion/left/small",mesh_correto,achado_leve_regra_gravidade
+2496,llm_urgente_mesh_nao,atencao,urgente,Cardiomegaly/severe;Implanted Medical Device/left;Implanted Medical Device/left,mesh_correto,erro_llm
+2565,llm_urgente_mesh_nao,atencao,urgente,"Aorta/tortuous;Lung/hypoinflation;Fractures, Bone/ribs/right/healed",mesh_correto,achado_resolvido_ou_cronico
+3038,llm_urgente_mesh_nao,atencao,urgente,Calcified Granuloma/lung/upper lobe/left;Deformity/lumbar vertebrae/anterior/multiple/acute/mild,llm_correto,lacuna_taxonomia
+3111,llm_urgente_mesh_nao,atencao,urgente,Cardiomegaly;Opacity/lung/bilateral/interstitial/mild;Pulmonary Edema/mild,ambiguo,achado_leve_regra_gravidade
+3148,llm_urgente_mesh_nao,atencao,urgente,Cardiomegaly/mild;Pleural Effusion/left/small;Lung/hypoinflation/mild,ambiguo,achado_leve_regra_gravidade
+3159,llm_urgente_mesh_nao,atencao,urgente,Cardiomegaly/moderate;Mediastinum/blood vessels/prominent;Pulmonary Congestion/mild;Spondylosis/thoracic vertebrae,mesh_correto,negacao_mal_lida
+3168,llm_urgente_mesh_nao,atencao,urgente,"Deformity/ribs/left/chronic;Fractures, Bone/ribs/left/healed",mesh_correto,achado_resolvido_ou_cronico
+3353,llm_urgente_mesh_nao,atencao,urgente,Cardiomegaly/severe;Implanted Medical Device/left;Pulmonary Congestion/mild;Pericardial Effusion,mesh_correto,achado_leve_regra_gravidade
+3419,llm_urgente_mesh_nao,atencao,urgente,"Aorta, Thoracic/tortuous/mild;Scoliosis/thoracic vertebrae;Scoliosis/lumbar vertebrae;Kyphosis/thoracic vertebrae/mild;Kyphosis/lumbar vertebrae/mild",llm_correto,erro_mesh
+3595,llm_urgente_mesh_nao,atencao,urgente,"Cardiomegaly;Markings/lung/interstitial/prominent;Pleural Effusion/base/left/small;Catheters, Indwelling",ambiguo,achado_leve_regra_gravidade
+3614,llm_urgente_mesh_nao,atencao,urgente,Pulmonary Atelectasis/base/bilateral;Pleural Effusion/left/small;Cardiomegaly;Pulmonary Congestion/mild,ambiguo,achado_leve_regra_gravidade
+3695,llm_urgente_mesh_nao,atencao,urgente,Pulmonary Congestion/mild,mesh_correto,erro_llm
+3847,llm_urgente_mesh_nao,atencao,urgente,"Lung/bilateral/hyperdistention;Pneumothorax/apex/right/small;Pulmonary Disease, Chronic Obstructive",mesh_correto,achado_resolvido_ou_cronico
