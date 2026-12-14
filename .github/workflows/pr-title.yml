@@ -1,9 +1,11 @@
 name: Título do PR
 
-# Roda em pull_request_target porque só lê o título (não faz checkout nem executa código do PR),
-# o que permite validar também PRs de forks e do Dependabot sem expor segredos.
+# Roda em `pull_request` (não em `pull_request_target`): o job só lê o título do PR, sem checkout
+# nem segredos, então o token somente leitura basta, inclusive em PRs de forks e do Dependabot.
+# O GitHub bloqueia `pull_request_target` por padrão em repositórios públicos.
+
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
