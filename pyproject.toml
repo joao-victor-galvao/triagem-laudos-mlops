@@ -53,8 +53,8 @@ convention = "google"
 "tests/**" = ["D", "ANN", "PLR2004"]
 # DAG: o corpo das tarefas roda em outro Python (venv do projeto), então os imports ficam dentro
 # das funções; as anotações são mínimas porque o Airflow serializa o código-fonte; C901 conta as
-# tarefas aninhadas da DAG como complexidade.
-"dags/**" = ["ANN", "C901", "PLC0415"]
+# tarefas aninhadas da DAG como complexidade e PLR0915 soma as instruções de todas elas.
+"dags/**" = ["ANN", "C901", "PLC0415", "PLR0915"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 6

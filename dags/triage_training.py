@@ -24,8 +24,13 @@ Simula a chegada de dados novos: o conjunto de avaliação (**holdout**, 20%, ag
 cumulativas**: onda 1 = 50%, onda 2 = 75% e onda 3 = 100% do treino. Todas as versões são
 comparadas no mesmo holdout.
 
-**Fluxo:** `ingest` → `validate_and_build` → `split` → `train` → `evaluate` → `quality_gate` →
-(`branch_on_gate`) → `promote` → `reload_api` **ou** `skip_promotion`.
+**Fluxo:** `ingest` → `validate_and_build` → `split` → `train` → `evaluate` →
+`export_onnx_and_check_parity` → `quality_gate` → (`branch_on_gate`) → `promote` → `reload_api`
+**ou** `skip_promotion`.
+
+`export_onnx_and_check_parity` converte a versão para ONNX e mede a paridade com o scikit-learn no
+holdout inteiro (concordância de classe e diferença de probabilidade); é uma tarefa só porque as
+das duas etapas compartilham o mesmo modelo carregado.
 
 **Parâmetros do disparo** (UI: *Trigger DAG*; CLI: `airflow dags trigger triage_training --conf`):
 
@@ -39,10 +44,13 @@ comparadas no mesmo holdout.
 2. taxa de urgente classificado como normal do candidato <= a do campeão;
 3. os dois foram medidos no mesmo holdout (mesmo `split_hash`; se o campeão não tiver o hash ou
    divergir, ele é reavaliado no holdout atual antes da comparação);
-4. paridade ONNX (entra na Etapa 4; hoje sempre aprovada, com o motivo registrado).
+4. paridade ONNX: o candidato precisa ter ONNX válido, com concordância de classe >= 99,5% (após o
+   limiar) e diferença máxima de probabilidade < 1e-4 em relação ao scikit-learn. Vale também
+   para a primeira versão (sem campeão).
 
 A decisão e os motivos ficam em `models/registry/<versão>/gate.json` e `reports/gate/<versão>.json`.
-Se aprovado, a versão vira `models/champion` e a API é recarregada via `POST /admin/reload`.
+Se aprovado, a versão vira `models/champion` (com o `model.onnx`) e a API é recarregada via
+`POST /admin/reload`.
 """
 
 PARAMS = {
@@ -131,11 +139,18 @@ def triage_training():
         return steps.evaluate(steps.init_run(), trained["version"])
 
     @task.external_python(**VENV_TASK)
-    def quality_gate(evaluated: dict) -> dict:
-        """Compara candidato e campeão no mesmo holdout e grava o gate.json."""
+    def export_onnx_and_check_parity(evaluated: dict) -> dict:
+        """Exporta a versão para ONNX e mede a paridade com o scikit-learn no holdout."""
         from triage.orchestration import steps
 
-        return steps.quality_gate(steps.init_run(), evaluated["version"])
+        return steps.export_onnx(steps.init_run(), evaluated["version"])
+
+    @task.external_python(**VENV_TASK)
+    def quality_gate(exported: dict) -> dict:
+        """Compara candidato e campeão (e exige a paridade ONNX); grava o gate.json."""
+        from triage.orchestration import steps
+
+        return steps.quality_gate(steps.init_run(), exported["version"])
 
     @task.branch
     def branch_on_gate(gate: dict) -> str:
@@ -176,7 +191,8 @@ def triage_training():
         label_noise="{{ params.label_noise }}",
     )
     evaluated = evaluate(trained)
-    gate = quality_gate(evaluated)
+    exported = export_onnx_and_check_parity(evaluated)
+    gate = quality_gate(exported)
     branch = branch_on_gate(gate)
 
     ingested >> built >> splitted >> trained
