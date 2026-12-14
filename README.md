@@ -65,7 +65,6 @@ flowchart LR
     CLI[Cliente ou gerador de carga] -- "POST /predict" --> API["API FastAPI<br/>ONNX Runtime"]
     CH[("models/champion<br/>versionado no git")] --> API
     API -- "/metrics" --> PROM[Prometheus] --> GRAF[Grafana]
-    PROM -. "alertas" .-> PROM
     subgraph Retreino ["Retreino em batch (profile airflow)"]
         DAG["Airflow: DAG triage_training<br/>ingest, validate, split, train, evaluate,<br/>ONNX + paridade, quality gate"]
     end
