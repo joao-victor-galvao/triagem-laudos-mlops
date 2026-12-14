@@ -1,0 +1,42 @@
+{
+  "version": "20261214T182641Z-2c2fdcf3-w2",
+  "decided_at": "2026-12-14T18:27:08+00:00",
+  "promote": true,
+  "reasons": [
+    "OK: candidato e campeão medidos no mesmo holdout (split_hash idêntico).",
+    "OK: F2 urgente do candidato 0.7305 >= campeão 0.7268.",
+    "OK: urgente->normal do candidato 0,00% <= campeão 0,00%.",
+    "OK: paridade ONNX: concordância de classe 100,00% (mínimo 99,50%) e diferença máxima de probabilidade 1.08e-07 (limite 1e-04) em 746 laudos."
+  ],
+  "checks": {
+    "same_holdout": true,
+    "f2_urgent": true,
+    "urgent_as_normal": true,
+    "onnx_parity": true
+  },
+  "candidate": {
+    "version": "20261214T182641Z-2c2fdcf3-w2",
+    "wave": 2,
+    "f2_urgent": 0.7304785894206549,
+    "recall_urgent": 0.8656716417910447,
+    "urgent_as_normal_rate": 0.0,
+    "split_hash": "374e351a244b826366c720cec816f9be9855170e21d3a61c4953191b9209c21f",
+    "reevaluated_on_current_holdout": false,
+    "onnx_parity": {
+      "passed": true,
+      "class_agreement": 1.0,
+      "max_abs_prob_diff": 1.0751067514025436e-07,
+      "n_samples": 746
+    }
+  },
+  "champion": {
+    "version": "20261214T154510Z-2c2fdcf3-w1",
+    "wave": 1,
+    "f2_urgent": 0.7268170426065163,
+    "recall_urgent": 0.8656716417910447,
+    "urgent_as_normal_rate": 0.0,
+    "split_hash": "374e351a244b826366c720cec816f9be9855170e21d3a61c4953191b9209c21f",
+    "reevaluated_on_current_holdout": true,
+    "onnx_parity": null
+  }
+}
