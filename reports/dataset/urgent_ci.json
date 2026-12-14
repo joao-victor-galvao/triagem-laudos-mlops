@@ -1,0 +1,23 @@
+{
+  "version": "20261214T154510Z-2c2fdcf3-w1",
+  "n_samples": 746,
+  "criterion_max_half_width": 0.1,
+  "recall_urgent": {
+    "value": 0.8656716417910447,
+    "ci95": [
+      0.7733037974683544,
+      0.9365129596142254
+    ],
+    "half_width": 0.0816045810729355,
+    "passes_criterion": true
+  },
+  "f2_urgent": {
+    "value": 0.7268170426065163,
+    "ci95": [
+      0.6461516853932585,
+      0.7919683153725707
+    ],
+    "half_width": 0.07290831498965611,
+    "passes_criterion": true
+  }
+}

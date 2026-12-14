@@ -110,3 +110,41 @@ def make_champion(directory: Path, version: str = "v1", *, with_onnx: bool = Fal
 
 ADMIN_TOKEN = "token-de-teste"
 REPORT = "Large right pneumothorax with pleural effusion and consolidation."
+
+
+LLM_COLUMNS = (
+    "Atelectasis",
+    "Cardiomegaly",
+    "Consolidation",
+    "Edema",
+    "Enlarged Cardiomediastinum",
+    "Fracture",
+    "Lung Lesion",
+    "Lung Opacity",
+    "No Finding",
+    "Pleural Effusion",
+    "Pleural Other",
+    "Pneumonia",
+    "Pneumothorax",
+    "Support Devices",
+)
+
+
+def make_llm(raw: pd.DataFrame, *, flip_every: int | None = 7) -> pd.DataFrame:
+    """CSV sintético do segundo rotulador (CheXpert-14): quase igual ao MeSH sintético.
+
+    Cada ``flip_every``-ésimo laudo recebe um rótulo diferente, para gerar discordâncias.
+    """
+    rows = []
+    for position, (uid, mesh) in enumerate(zip(raw["uid"], raw["MeSH"], strict=True)):
+        row = {"report_id": uid, **dict.fromkeys(LLM_COLUMNS, "absent")}
+        flipped = flip_every is not None and position % flip_every == 0
+        urgent = mesh.startswith("Pneumothorax") != flipped
+        if urgent:
+            row["Pneumothorax"] = "present"
+        elif mesh == "normal":
+            row["No Finding"] = "present"
+        else:
+            row["Lung Lesion"] = "present"
+        rows.append(row)
+    return pd.DataFrame(rows)

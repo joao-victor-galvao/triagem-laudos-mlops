@@ -1,0 +1,118 @@
+{
+  "axis_noise": {
+    "denominator_union_urgent": 419,
+    "low": 0.02661120713808596,
+    "point": 0.06682577565632458,
+    "high": 0.1487626164278654,
+    "upper_scenario_ambiguous_as_error": 0.2517104216388226,
+    "criterion_max_rate": 0.1,
+    "point_within_criterion": true,
+    "ci_within_criterion": false
+  },
+  "n_reviewed": 60,
+  "verdicts": {
+    "mesh_correto": 31,
+    "ambiguo": 21,
+    "llm_correto": 8
+  },
+  "reasons": {
+    "achado_resolvido_ou_cronico": 17,
+    "lacuna_taxonomia": 13,
+    "achado_leve_regra_gravidade": 13,
+    "incerteza_no_texto": 9,
+    "erro_mesh": 3,
+    "termo_mesh_amplo": 2,
+    "erro_llm": 2,
+    "negacao_mal_lida": 1
+  },
+  "llm_correct_overall": {
+    "successes": 8,
+    "n": 60,
+    "rate": 0.13333333333333333,
+    "ci95": [
+      0.06914026978309641,
+      0.24165394590072103
+    ]
+  },
+  "by_direction": {
+    "mesh_urgente_llm_nao": {
+      "n_reviewed": 30,
+      "n_population": 122,
+      "verdicts": {
+        "ambiguo": 14,
+        "mesh_correto": 12,
+        "llm_correto": 4
+      },
+      "reasons": {
+        "lacuna_taxonomia": 12,
+        "incerteza_no_texto": 9,
+        "achado_resolvido_ou_cronico": 5,
+        "achado_leve_regra_gravidade": 2,
+        "termo_mesh_amplo": 2
+      },
+      "llm_correct": {
+        "successes": 4,
+        "n": 30,
+        "rate": 0.13333333333333333,
+        "ci95": [
+          0.05309569424218104,
+          0.2968168394441695
+        ]
+      },
+      "llm_correct_or_ambiguous": {
+        "successes": 18,
+        "n": 30,
+        "rate": 0.6,
+        "ci95": [
+          0.42320052498273836,
+          0.7540960567391659
+        ]
+      },
+      "estimated_llm_correct_in_population": {
+        "low": 6.477674697546087,
+        "point": 16.266666666666666,
+        "high": 36.21165441218868
+      }
+    },
+    "llm_urgente_mesh_nao": {
+      "n_reviewed": 30,
+      "n_population": 88,
+      "verdicts": {
+        "mesh_correto": 19,
+        "ambiguo": 7,
+        "llm_correto": 4
+      },
+      "reasons": {
+        "achado_resolvido_ou_cronico": 12,
+        "achado_leve_regra_gravidade": 11,
+        "erro_mesh": 3,
+        "erro_llm": 2,
+        "lacuna_taxonomia": 1,
+        "negacao_mal_lida": 1
+      },
+      "llm_correct": {
+        "successes": 4,
+        "n": 30,
+        "rate": 0.13333333333333333,
+        "ci95": [
+          0.05309569424218104,
+          0.2968168394441695
+        ]
+      },
+      "llm_correct_or_ambiguous": {
+        "successes": 11,
+        "n": 30,
+        "rate": 0.36666666666666664,
+        "ci95": [
+          0.21873702204017678,
+          0.5448675356639506
+        ]
+      },
+      "estimated_llm_correct_in_population": {
+        "low": 4.6724210933119315,
+        "point": 11.733333333333333,
+        "high": 26.119881871086914
+      }
+    }
+  }
+}
