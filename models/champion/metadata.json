@@ -193,5 +193,17 @@
       "normal": 271,
       "urgente": 67
     }
+  },
+  "onnx_opset": 16,
+  "parity": {
+    "n_samples": 746,
+    "class_agreement": 1.0,
+    "n_disagreements": 0,
+    "max_abs_prob_diff": 1.108503147051465e-07,
+    "mean_abs_prob_diff": 1.6519418728216937e-08,
+    "threshold": 0.4,
+    "min_agreement": 0.995,
+    "max_prob_diff": 0.0001,
+    "passed": true
   }
 }
