@@ -170,3 +170,12 @@ def test_environment_fields() -> None:
     env = latency.environment()
 
     assert env["cpu_count"] and env["python"] and "cgroup_cpu_max" in env
+
+
+def test_git_commit_reads_dot_git(tmp_path: Path) -> None:
+    assert latency.environment()["git_commit"] is None  # cwd = tmp_path, sem .git
+    (tmp_path / ".git" / "refs" / "heads").mkdir(parents=True)
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    (tmp_path / ".git" / "refs" / "heads" / "main").write_text("abcdef0123456789\n")
+
+    assert latency.environment()["git_commit"] == "abcdef01"

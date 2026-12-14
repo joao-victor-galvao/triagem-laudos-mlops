@@ -18,7 +18,6 @@ import math
 import os
 import platform
 import resource
-import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator, Sequence
@@ -55,6 +54,8 @@ logger = logging.getLogger("triage.benchmark")
 
 NS_PER_MS = 1_000_000
 PERCENT = 100
+REF_PREFIX = "ref: "
+GIT_SHA_CHARS = 8
 MS_PER_S = 1_000
 CGROUP_CPU_MAX = Path("/sys/fs/cgroup/cpu.max")
 RSS_KB_TO_MB = 1024
@@ -167,17 +168,15 @@ def _cgroup_cpu_quota() -> str | None:
 
 
 def _git_commit() -> str | None:
+    """Commit atual lendo `.git` (o container não tem o binário `git`)."""
+    git_dir = Path(".git")
     try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=5,
-        )
-    except (OSError, subprocess.SubprocessError):
+        head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
+        if head.startswith(REF_PREFIX):
+            head = (git_dir / head.removeprefix(REF_PREFIX)).read_text(encoding="utf-8").strip()
+    except OSError:
         return None
-    return result.stdout.strip() or None
+    return head[:GIT_SHA_CHARS] or None
 
 
 def environment() -> dict[str, Any]:
@@ -231,6 +230,7 @@ def run_http(
 def render_markdown(report: dict[str, Any]) -> str:
     """Tabela em Markdown (PT-BR) de um relatório."""
     env, model = report["environment"], report["model"]
+    rss = "n/d (modo http)" if report["peak_rss_mb"] is None else f"{report['peak_rss_mb']} MB"
     lines = [
         f"# Latência: {report['label']}",
         "",
@@ -241,7 +241,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"{env['cpu_count']} CPU(s) visíveis, cgroup cpu.max: {env['cgroup_cpu_max']}, "
         f"commit {env['git_commit']}",
         f"- Artefato: {model['artifact_mb']:.2f} MB; carga do modelo: "
-        f"{model['load_time_ms']:.0f} ms; RSS máx.: {report['peak_rss_mb']} MB",
+        f"{model['load_time_ms']:.0f} ms (no processo do benchmark); RSS máx.: "
+        f"{rss}",
         "",
         "| Lote | p50 (ms) | p95 (ms) | p99 (ms) | média (ms) | máx (ms) | vazão (laudos/s) |",
         "|---:|---:|---:|---:|---:|---:|---:|",
@@ -334,6 +335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         build_parser().error("--url é obrigatório no modo http")
     settings = get_settings()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     report = run_benchmark(
         mode=args.mode,
         label=args.label,
