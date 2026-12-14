@@ -37,6 +37,7 @@ from triage.config import (
     RELOAD_TIMEOUT_S,
     SPLITS_FILENAME,
     Settings,
+    get_settings,
 )
 from triage.data.ingest import download_reports, file_sha256, load_reports
 from triage.data.noise import shuffle_labels
@@ -400,3 +401,14 @@ def reload_api(
             http.close()
     msg = f"A API em {url} não respondeu ao reload após {retries} tentativas ({error})."
     raise RuntimeError(msg)
+
+
+def init_run(log_level: str | None = None) -> Settings:
+    """Configura o log e devolve as ``Settings``: primeira linha de cada tarefa da DAG."""
+    settings = get_settings()
+    logging.basicConfig(
+        level=log_level or settings.log_level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        force=True,
+    )
+    return settings

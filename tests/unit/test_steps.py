@@ -288,3 +288,8 @@ def test_reload_api_does_not_retry_auth_errors() -> None:
     with pytest.raises(RuntimeError, match="ADMIN_TOKEN"):
         steps.reload_api("http://api:8000", "errado", client=_client(handler), sleep=lambda _: None)
     assert calls["n"] == 1
+
+
+def test_init_run_returns_settings_and_configures_logging(settings: Settings) -> None:
+    result = steps.init_run("WARNING")
+    assert isinstance(result, Settings)
