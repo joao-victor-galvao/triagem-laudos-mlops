@@ -4,6 +4,7 @@ Compõe os passos independentes de :mod:`triage.orchestration.steps` (os mesmos 
 Airflow executa). Uso::
 
     python -m triage.pipeline train --wave 1 [--promote] [--no-severity] [--label-noise 0.3]
+    python -m triage.pipeline export-onnx [--version <versão do registro>]   # padrão: o campeão
 
 Os logs nunca incluem texto de laudo.
 """
@@ -30,7 +31,8 @@ def run_training(
 ) -> dict[str, Any]:
     """Executa os passos em sequência e devolve os metadados da versão gerada.
 
-    Sem quality gate: ``promote_champion`` promove direto (o gate é da DAG).
+    Também exporta o ONNX da versão (e mede a paridade). Sem quality gate: ``promote_champion``
+    promove direto (o gate é da DAG).
     """
     settings = settings or get_settings()
     steps.ingest(settings)
@@ -39,6 +41,7 @@ def run_training(
     trained = steps.train(settings, wave, label_noise=label_noise)
     version = trained["version"]
     steps.evaluate(settings, version)
+    steps.export_onnx(settings, version)
     if promote_champion:
         steps.promote(settings, version)
     meta = steps.read_json(settings.registry_dir / version / METADATA_FILENAME)
@@ -59,6 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=0.0,
         help=f"fração (0 a {LABEL_NOISE_MAX}) dos rótulos do treino embaralhada; só demonstração",
     )
+    export = commands.add_parser(
+        "export-onnx", help="exporta o modelo para ONNX e mede a paridade (campeão ou uma versão)"
+    )
+    export.add_argument(
+        "--version", help="versão do registro (padrão: o campeão em models/champion)"
+    )
     return parser
 
 
@@ -69,6 +78,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(
         level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
+    if args.command == "export-onnx":
+        target = settings.registry_dir / args.version if args.version else settings.champion_path
+        result = steps.export_onnx_dir(settings, target, write_training_report=False)
+        return 0 if result["parity"]["passed"] else 1
     run_training(
         args.wave,
         promote_champion=args.promote,

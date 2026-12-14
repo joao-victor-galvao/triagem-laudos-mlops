@@ -16,7 +16,7 @@ class Prediction:
 
 
 class Predictor(Protocol):
-    """Interface comum aos backends de inferência (sklearn agora, ONNX na Etapa 4)."""
+    """Interface comum aos backends de inferência (scikit-learn e ONNX Runtime)."""
 
     backend: str
     version: str

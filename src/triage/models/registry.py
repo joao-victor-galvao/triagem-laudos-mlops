@@ -11,7 +11,13 @@ from typing import Any
 import joblib
 import numpy as np
 
-from triage.config import JOBLIB_COMPRESS, METADATA_FILENAME, MODEL_FILENAME, VERSION_HASH_CHARS
+from triage.config import (
+    JOBLIB_COMPRESS,
+    METADATA_FILENAME,
+    MODEL_FILENAME,
+    ONNX_FILENAME,
+    VERSION_HASH_CHARS,
+)
 
 VERSION_TIME_FORMAT = "%Y%m%dT%H%M%SZ"
 DIR_MODE = 0o755  # mkdtemp cria o diretório com 0700; o campeão precisa ser legível
@@ -40,11 +46,22 @@ def dump_json(data: dict[str, Any], path: Path) -> None:
     )
 
 
-def save_version(model: object, metadata: dict[str, Any], registry_dir: Path) -> Path:
-    """Grava ``model.joblib`` e ``metadata.json`` em ``registry_dir/<metadata['version']>/``."""
+def save_version(
+    model: object,
+    metadata: dict[str, Any],
+    registry_dir: Path,
+    *,
+    onnx_path: Path | None = None,
+) -> Path:
+    """Grava ``model.joblib`` e ``metadata.json`` (e o ``model.onnx``, se houver) da versão.
+
+    O destino é ``registry_dir/<metadata["version"]>/``; ``onnx_path`` é copiado para lá.
+    """
     target = registry_dir / str(metadata["version"])
     target.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, target / MODEL_FILENAME, compress=JOBLIB_COMPRESS)
+    if onnx_path is not None:
+        shutil.copy2(onnx_path, target / ONNX_FILENAME)
     dump_json(metadata, target / METADATA_FILENAME)
     return target
 
@@ -58,8 +75,9 @@ def promote(version: str, registry_dir: Path, champion_dir: Path) -> Path:
     champion_dir.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{champion_dir.name}-", dir=champion_dir.parent))
     try:
-        for name in (MODEL_FILENAME, METADATA_FILENAME):
-            shutil.copy2(source / name, staging / name)
+        for name in (MODEL_FILENAME, METADATA_FILENAME, ONNX_FILENAME):
+            if (source / name).is_file():  # o ONNX é opcional (versões antigas não têm)
+                shutil.copy2(source / name, staging / name)
         os.chmod(staging, DIR_MODE)
         _swap(staging, champion_dir)
     except BaseException:
@@ -77,8 +95,14 @@ def _swap(staging: Path, champion_dir: Path) -> None:
     shutil.rmtree(backup, ignore_errors=True)
 
 
+def load_metadata(directory: Path) -> dict[str, Any]:
+    """Lê o ``metadata.json`` de uma versão ou do campeão."""
+    metadata: dict[str, Any] = json.loads(
+        (directory / METADATA_FILENAME).read_text(encoding="utf-8")
+    )
+    return metadata
+
+
 def load_champion(champion_dir: Path) -> tuple[Any, dict[str, Any]]:
     """Carrega (modelo, metadata) do campeão."""
-    model = joblib.load(champion_dir / MODEL_FILENAME)
-    metadata = json.loads((champion_dir / METADATA_FILENAME).read_text(encoding="utf-8"))
-    return model, metadata
+    return joblib.load(champion_dir / MODEL_FILENAME), load_metadata(champion_dir)

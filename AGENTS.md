@@ -87,12 +87,12 @@ triagem-laudos-mlops/
 │   ├── inference/   predictor (Protocol) · sklearn_predictor · onnx_predictor
 │   ├── orchestration/ steps (passos do pipeline, usados pelo CLI e pela DAG) · reporting
 │   ├── api/         main · schemas · metrics · routes/
-│   └── benchmark/   latency · load
+│   └── benchmark/   latency · timing · compare · compare_report · prepare_models · load
 ├── dags/            DAG do Airflow (retreino com quality gate)
 ├── docker/          app.Dockerfile (estágios base, dev, api) · airflow.Dockerfile
 ├── monitoring/      prometheus/ (config e alertas) · grafana/ (provisionamento e dashboards)
 ├── scripts/         load_test · download_data
-├── tests/           unit/ · api/ · dag/ (só com Airflow instalado) · onnx/ · fixtures/
+├── tests/           unit/ · api/ · dag/ (só com Airflow instalado) · onnx_parity/ · fixtures/
 ├── models/          modelo campeão versionado
 ├── reports/         métricas, latência, curvas, figuras
 ├── docs/            adr/ · arquitetura · avaliação do dataset · roteiro do vídeo
@@ -124,7 +124,10 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
 | Benchmark HTTP | `docker compose --profile bench run --rm bench python -m triage.benchmark.latency --mode http --url http://api:8000 --label <nome>` |
 | Benchmark in-process | `docker compose --profile bench run --rm bench python -m triage.benchmark.latency --mode inprocess --label <nome>` |
 | Derrubar tudo | `docker compose down` |
+| API com o backend anterior (comparação) | `MODEL_BACKEND=sklearn docker compose up -d --force-recreate api` |
 
+- **O backend padrão é `onnx`** (`MODEL_BACKEND`, compose e imagem). Se `model.onnx` não existir no
+  campeão, a API cai para `sklearn` com um aviso no log (`/model` mostra o backend efetivo).
 - Entrypoint: `triage.api.main:app` (`create_app(settings)` em `triage/api/app.py`).
 - `ADMIN_TOKEN` (no `.env`) habilita `POST /admin/reload`; sem ele o endpoint responde 403.
 - O benchmark grava `reports/latency/<label>.{json,md}`; `--label` é obrigatório. Meta: p95 < 50 ms
@@ -184,3 +187,31 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
   `uid: triage-api`); edite o arquivo, não a UI (o provisionamento não aceita alterações pela UI).
 - Imagens do Prometheus e do Grafana têm **tag fixa** no compose; o CI valida a config com a mesma tag do
   compose. Ao trocar a versão, mude só o `docker-compose.yml`.
+
+---
+
+## 9. Otimização de latência (ONNX)
+
+| Tarefa | Comando |
+|---|---|
+| Exportar o ONNX do campeão e medir a paridade (holdout inteiro) | `docker compose run --rm dev python -m triage.pipeline export-onnx` (`--version <id>` para uma versão do registro) |
+| Testes de paridade (4 tipos de modelo, dados sintéticos; é o job `onnx-parity` do CI) | `docker compose run --rm dev pytest tests/onnx_parity --no-cov` |
+| Preparar os modelos do benchmark (`models/bench/`, ignorado pelo git) | `docker compose run --rm dev python -m triage.benchmark.prepare_models` |
+| Benchmark in-process (modelo x backend x lote) | `docker compose --profile bench run --rm --no-deps bench python -m triage.benchmark.compare inprocess` |
+| Benchmark HTTP do campeão, um backend por vez | `MODEL_BACKEND=<sklearn\|onnx> docker compose up -d --force-recreate api` e depois `docker compose --profile bench run --rm bench python -m triage.benchmark.latency --mode http --url http://api:8000 --backend <backend> --label http_champion_<backend>` |
+| Gerar `reports/latency/comparison.{json,md,png}` | `docker compose --profile bench run --rm --no-deps bench python -m triage.benchmark.compare report [--container-mb sklearn=<MB> onnx=<MB>]` |
+
+- **Paridade ONNX é requisito para promover.** `steps.export_onnx` (tarefa `export_onnx_and_check_parity`
+  da DAG; o CLI `train` também chama) exporta a versão e grava o bloco `parity` no `metadata.json`; o
+  quality gate recusa versão sem ONNX válido ou fora do critério (concordância de classe >= 99,5% após o
+  limiar **e** diferença máxima de probabilidade < 1e-4). Vale também para a primeira versão.
+- O pipeline sklearn é convertido inteiro (TF-IDF + classificador), mas a limpeza (`clean_text`) e a regra
+  de decisão (`decide`) ficam **fora** do grafo e são as mesmas nos dois backends. Por isso o TF-IDF do
+  treino precisa continuar com o `token_pattern` padrão, sem `tokenizer`/`preprocessor`/stop words
+  (`export_to_onnx` recusa o resto, e há teste). O texto de entrada do grafo é ASCII-only no tokenizador.
+- `skl2onnx` e `onnx` ficam só no grupo `pipeline`: **a imagem `api` não pode ganhar `skl2onnx`, `onnx`
+  nem `pandas`** (só `onnxruntime`). Confira o tamanho da imagem ao mexer nas dependências.
+- A quantização int8 dinâmica é experimental e só atua onde há `MatMul` (hoje, só o Complement NB); nos
+  modelos lineares e nas árvores ela não tem efeito e não é usada em produção.
+- `models/champion/` continua sendo o da onda 1, agora com `model.onnx` e o bloco `parity`; depois de
+  qualquer execução da DAG, `git checkout -- models/champion` (confira que o `model.onnx` é o da onda 1).

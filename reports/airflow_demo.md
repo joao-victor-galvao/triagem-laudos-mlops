@@ -57,3 +57,25 @@ Observação de rigor: o gate escolhe entre poucas versões usando o holdout, o 
 otimista pequeno; hiperparâmetros e limiar são escolhidos só na validação cruzada do treino. As
 diferenças de F2 entre as ondas estão dentro do IC 95% do holdout (ver os relatórios de treino):
 a demonstração prova o mecanismo do gate, não um ganho estatisticamente significativo.
+
+## Validação após ONNX
+
+Uma run da DAG com as novas tarefas (`export_onnx_and_check_parity` entre `evaluate` e `quality_gate`),
+disparada com `{"wave": 2, "label_noise": 0.0}`, API (backend `onnx`) no ar.
+
+| Versão | Candidato | F2 urgente (holdout) | Paridade ONNX (746 laudos) | Gate | Promoção e reload |
+|---|---|---:|---|---|---|
+| `20261214T182641Z-2c2fdcf3-w2` | logreg | 0,7305 (campeão: 0,7268) | concordância de classe 100,00%, max abs dp 1,1e-07 | **aprovado** | promovida; `GET /model` passou a `...-w2` com `backend: onnx` |
+
+Motivos do gate (`reports/gate/20261214T182641Z-2c2fdcf3-w2.json`):
+
+- OK: candidato e campeão medidos no mesmo holdout (split_hash idêntico).
+- OK: F2 urgente do candidato 0,7305 >= campeão 0,7268.
+- OK: urgente->normal do candidato 0,00% <= campeão 0,00%.
+- OK: paridade ONNX: concordância de classe 100,00% (mínimo 99,50%) e diferença máxima de
+  probabilidade 1,08e-07 (limite 1e-04) em 746 laudos.
+
+Todas as tarefas terminaram em `success` (`skip_promotion` foi pulada, como esperado). Depois da
+run, `models/champion` foi restaurado com `git checkout -- models/champion` e a API recarregada:
+`GET /model` voltou a `20261214T154510Z-2c2fdcf3-w1` (onda 1), e o `model.onnx` do campeão é o
+versionado no commit `chore(models): ONNX do campeão da onda 1` (mesmo SHA-256).

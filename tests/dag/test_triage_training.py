@@ -25,7 +25,8 @@ EXPECTED_ORDER = {
     "validate_and_build": {"split"},
     "split": {"train"},
     "train": {"evaluate"},
-    "evaluate": {"quality_gate"},
+    "evaluate": {"export_onnx_and_check_parity"},
+    "export_onnx_and_check_parity": {"quality_gate"},
     "quality_gate": {"branch_on_gate"},
     "branch_on_gate": {"promote", "skip_promotion"},
     "promote": {"reload_api"},
@@ -66,7 +67,7 @@ def test_task_order(dag) -> None:
 
 def test_ml_tasks_run_in_the_isolated_venv(dag) -> None:
     external = {"ingest", "validate_and_build", "split", "train", "evaluate"}
-    external |= {"quality_gate", "promote", "reload_api"}
+    external |= {"export_onnx_and_check_parity", "quality_gate", "promote", "reload_api"}
     for task_id in external:
         task = dag.get_task(task_id)
         assert task.task_type == "_PythonExternalDecoratedOperator", task_id
@@ -103,4 +104,5 @@ def test_retries_only_on_io_tasks(dag) -> None:
 
 def test_documentation_and_tags(dag) -> None:
     assert dag.doc_md and "Quality gate" in dag.doc_md and "onda" in dag.doc_md
+    assert "export_onnx_and_check_parity" in dag.doc_md and "paridade" in dag.doc_md
     assert {"triagem", "mlops"} <= set(dag.tags)

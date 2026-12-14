@@ -7,8 +7,9 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from triage.config import DEFAULT_SEED, METADATA_FILENAME, MODEL_FILENAME
+from triage.config import DEFAULT_SEED, METADATA_FILENAME, MODEL_FILENAME, ONNX_FILENAME
 from triage.data.preprocess import build_dataset
+from triage.models.export_onnx import export_to_onnx
 from triage.models.registry import dump_json
 from triage.models.train import candidate_specs, evaluate_on_holdout
 
@@ -84,8 +85,11 @@ def _trained_logreg() -> tuple[object, dict[str, object]]:
     return model, holdout
 
 
-def make_champion(directory: Path, version: str = "v1") -> Path:
-    """Grava um campeão falso (logreg sintético) em ``directory`` e o devolve."""
+def make_champion(directory: Path, version: str = "v1", *, with_onnx: bool = False) -> Path:
+    """Grava um campeão falso (logreg sintético) em ``directory`` e o devolve.
+
+    Com ``with_onnx`` grava também o ``model.onnx`` equivalente.
+    """
     model, holdout = _trained_logreg()
     metadata = {
         "version": version,
@@ -99,6 +103,8 @@ def make_champion(directory: Path, version: str = "v1") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, directory / MODEL_FILENAME)
     dump_json(metadata, directory / METADATA_FILENAME)
+    if with_onnx:
+        export_to_onnx(model, directory / ONNX_FILENAME)  # type: ignore[arg-type]
     return directory
 
 

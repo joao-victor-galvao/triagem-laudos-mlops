@@ -13,7 +13,7 @@ env:
   PYTHON_VERSION: "3.12"
   POETRY_VERSION: "2.5.3"
 
-# O job de paridade ONNX entra na Etapa 4; a publicação da imagem (CD) fica em release.yml.
+# A publicação da imagem (CD) fica em release.yml.
 jobs:
   quality:
     name: Qualidade (lint e tipos)
@@ -79,6 +79,35 @@ jobs:
       - name: Pytest
         run: poetry run pytest
 
+  onnx-parity:
+    name: Paridade ONNX x scikit-learn
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Instalar Poetry
+        run: pipx install "poetry==${POETRY_VERSION}"
+
+      - name: Cache do virtualenv
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pypoetry/virtualenvs
+          key: venv-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('poetry.lock') }}
+
+      - name: Instalar dependências
+        run: poetry install --no-interaction
+
+      - name: Treinar, exportar e checar a paridade (logreg, linearsvc, random forest, NB)
+        # Modelos minúsculos sobre dados sintéticos: exporta cada tipo para ONNX e exige
+        # concordância de classe >= 99,5% e max|dp| < 1e-4 (o mesmo critério do quality gate).
+        run: poetry run pytest tests/onnx_parity --no-cov -v
+
   dag-check:
     name: DAG do Airflow (import e estrutura)
     runs-on: ubuntu-latest
@@ -140,7 +169,7 @@ jobs:
   docker:
     name: Imagem da API (build e smoke test)
     runs-on: ubuntu-latest
-    needs: [quality, tests]
+    needs: [quality, tests, onnx-parity]
     env:
       IMAGE: triage-laudos-api:ci
       SMOKE_ADMIN_TOKEN: token-de-teste-ci
@@ -165,7 +194,7 @@ jobs:
       - name: Subir o container
         run: |
           docker run -d --name api -p 8000:8000 \
-            -e ADMIN_TOKEN="${SMOKE_ADMIN_TOKEN}" -e MODEL_BACKEND=sklearn \
+            -e ADMIN_TOKEN="${SMOKE_ADMIN_TOKEN}" -e MODEL_BACKEND=onnx \
             "${IMAGE}"
 
       - name: Esperar o /ready (timeout de 90 s)
@@ -185,6 +214,7 @@ jobs:
             -d '{"text": "Small right pleural effusion. The heart size is normal."}')
           echo "${response}"
           echo "${response}" | jq -e '.label | IN("normal", "atencao", "urgente")'
+          curl -fsS http://localhost:8000/model | jq -e '.backend == "onnx"'
 
       - name: Logs do container (em caso de falha)
         if: failure()

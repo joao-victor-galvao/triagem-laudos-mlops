@@ -23,6 +23,7 @@ import sklearn
 from triage.config import (
     ADMIN_TOKEN_HEADER,
     COL_LABEL,
+    COL_TEXT,
     DATASET_FILENAME,
     DATASET_META_FILENAME,
     DEFAULT_URGENT_THRESHOLD,
@@ -31,6 +32,9 @@ from triage.config import (
     LABEL_NOISE_MAX,
     MAX_WAVE,
     METADATA_FILENAME,
+    ONNX_FILENAME,
+    ONNX_OPSET_KEY,
+    PARITY_KEY,
     RELOAD_BACKOFF_S,
     RELOAD_PATH,
     RELOAD_RETRIES,
@@ -46,7 +50,8 @@ from triage.data.split import holdout_hash, load_or_create_splits, select_wave, 
 from triage.data.validate import validate_dataset
 from triage.models import registry
 from triage.models.baseline_rules import RuleBasedClassifier
-from triage.models.gate import ParityCheck, decide_gate, onnx_parity_pending, summarize
+from triage.models.export_onnx import OnnxExportError, check_parity, export_to_onnx, onnx_opset
+from triage.models.gate import decide_gate, summarize
 from triage.models.registry import dump_json, load_champion, make_version, save_version
 from triage.models.train import (
     BASELINE_NAME,
@@ -277,6 +282,47 @@ def evaluate(settings: Settings, version: str) -> Step:
     return {"version": version, "holdout": {k: metrics[k] for k in HOLDOUT_SUMMARY_KEYS}}
 
 
+# --- 5b. Exportação ONNX e paridade ---------------------------------------------------------------
+def export_onnx(settings: Settings, version: str) -> Step:
+    """Exporta a versão do registro para ONNX e mede a paridade (ver :func:`export_onnx_dir`)."""
+    return export_onnx_dir(settings, settings.registry_dir / version)
+
+
+def export_onnx_dir(
+    settings: Settings, version_dir: Path, *, write_training_report: bool = True
+) -> Step:
+    """Exporta o modelo de ``version_dir`` para ONNX e mede a paridade no holdout inteiro.
+
+    Grava ``model.onnx`` na pasta e o bloco ``parity`` (+ ``onnx_opset``) no ``metadata.json``.
+    Se a exportação for impossível ou a paridade falhar, o ONNX é descartado e o motivo fica
+    registrado: o quality gate recusa a promoção (paridade é requisito). Serve a versões do
+    registro e ao campeão (``write_training_report=False``, para não reescrever o relatório).
+    """
+    model, meta = load_champion(version_dir)
+    version = str(meta["version"])
+    _, holdout, _ = _load_data(settings, int(meta["wave"]))
+    onnx_path = version_dir / ONNX_FILENAME
+    meta.pop(ONNX_OPSET_KEY, None)
+    try:
+        export_to_onnx(model, onnx_path)
+        report = check_parity(
+            model, onnx_path, holdout[COL_TEXT].astype(str).tolist(), threshold=meta["threshold"]
+        )
+        parity: dict[str, Any] = report.to_dict()
+        meta[ONNX_OPSET_KEY] = onnx_opset(onnx_path)
+    except OnnxExportError as exc:
+        logger.warning("Exportação ONNX da versão %s falhou: %s", version, exc)
+        parity = {"passed": False, "error": str(exc)}
+    if not parity["passed"]:
+        onnx_path.unlink(missing_ok=True)  # ONNX divergente nunca chega ao campeão
+    meta[PARITY_KEY] = parity
+    dump_json(meta, version_dir / METADATA_FILENAME)
+    if write_training_report and meta.get("holdout_metrics") is not None:
+        write_reports(meta, settings.reports_dir)
+    logger.info("Paridade ONNX da versão %s: aprovada=%s.", version, parity["passed"])
+    return {"version": version, PARITY_KEY: parity}
+
+
 # --- 6. Quality gate ----------------------------------------------------------------------------
 def _candidate_summary(meta: dict[str, Any]) -> dict[str, Any]:
     if meta.get("holdout_metrics") is None:
@@ -287,6 +333,7 @@ def _candidate_summary(meta: dict[str, Any]) -> dict[str, Any]:
         wave=meta.get("wave"),
         metrics=meta["holdout_metrics"],
         split_hash=meta.get("split_hash"),
+        parity=meta.get(PARITY_KEY),
     )
 
 
@@ -314,14 +361,15 @@ def _champion_summary(settings: Settings, split_hash: str, wave: int) -> dict[st
     )
 
 
-def quality_gate(
-    settings: Settings, version: str, *, parity: ParityCheck = onnx_parity_pending
-) -> Step:
-    """Compara candidato e campeão no mesmo holdout; grava ``gate.json`` e a cópia em reports."""
+def quality_gate(settings: Settings, version: str) -> Step:
+    """Compara candidato e campeão no mesmo holdout; grava ``gate.json`` e a cópia em reports.
+
+    A paridade ONNX do candidato (bloco ``parity`` do metadata) é requisito para promover.
+    """
     meta = read_json(settings.registry_dir / version / METADATA_FILENAME)
     candidate = _candidate_summary(meta)
     champion = _champion_summary(settings, str(meta["split_hash"]), int(meta["wave"]))
-    decision = decide_gate(candidate, champion, parity)
+    decision = decide_gate(candidate, champion)
     result: Step = {
         "version": version,
         "decided_at": datetime.now(UTC).isoformat(timespec="seconds"),

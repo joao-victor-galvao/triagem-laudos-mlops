@@ -5,19 +5,13 @@ com os motivos em PT-BR. A leitura de disco e a gravação do ``gate.json`` fica
 ``triage.orchestration.steps``.
 """
 
-from collections.abc import Callable
 from typing import Any
 
-from triage.config import ONNX_PARITY_PENDING_REASON
+from triage.config import PARITY_MAX_PROB_DIFF, PARITY_MIN_AGREEMENT
 
 Summary = dict[str, Any]
-ParityCheck = Callable[[], tuple[bool, str]]
-"""Hook da paridade ONNX: devolve (aprovado, motivo)."""
-
-
-def onnx_parity_pending() -> tuple[bool, str]:
-    """Hook provisório: a checagem real de paridade ONNX entra na Etapa 4 (hoje sempre aprova)."""
-    return True, ONNX_PARITY_PENDING_REASON
+Parity = dict[str, Any] | None
+"""Bloco ``parity`` do metadata (ver ``ParityReport`` em ``export_onnx``) ou ``None``."""
 
 
 def summarize(
@@ -27,6 +21,7 @@ def summarize(
     metrics: dict[str, Any],
     split_hash: str | None,
     reevaluated: bool = False,
+    parity: Parity = None,
 ) -> Summary:
     """Resumo enxuto de uma versão para o gate (e para o ``gate.json``)."""
     return {
@@ -37,7 +32,15 @@ def summarize(
         "urgent_as_normal_rate": float(metrics["urgent_as_normal_rate"]),
         "split_hash": split_hash,
         "reevaluated_on_current_holdout": reevaluated,
+        "onnx_parity": _parity_summary(parity),
     }
+
+
+def _parity_summary(parity: Parity) -> dict[str, Any] | None:
+    if parity is None:
+        return None
+    keys = ("passed", "class_agreement", "max_abs_prob_diff", "n_samples", "error")
+    return {key: parity[key] for key in keys if key in parity}
 
 
 def _pct(value: float) -> str:
@@ -49,22 +52,40 @@ def _check(ok: bool, message: str, reasons: list[str]) -> bool:
     return ok
 
 
-def decide_gate(
-    candidate: Summary,
-    champion: Summary | None,
-    parity: ParityCheck = onnx_parity_pending,
-) -> dict[str, Any]:
+def check_parity_requirement(parity: Parity) -> tuple[bool, str]:
+    """Paridade ONNX como requisito: sem ONNX válido ou fora do critério, não promove."""
+    if parity is None:
+        return False, "paridade ONNX: o candidato não tem ONNX exportado (rode a exportação)."
+    if "error" in parity:
+        return False, f"paridade ONNX: exportação falhou ({parity['error']})."
+    agreement, diff = float(parity["class_agreement"]), float(parity["max_abs_prob_diff"])
+    ok = bool(parity["passed"])
+    return ok, (
+        f"paridade ONNX: concordância de classe {_pct(agreement)} (mínimo "
+        f"{_pct(PARITY_MIN_AGREEMENT)}) e diferença máxima de probabilidade {diff:.2e} "
+        f"(limite {PARITY_MAX_PROB_DIFF:.0e}) em {parity['n_samples']} laudos."
+    )
+
+
+def decide_gate(candidate: Summary, champion: Summary | None) -> dict[str, Any]:
     """Decide a promoção.
 
     Regras (todas precisam passar): (a) F2 urgente do candidato >= o do campeão (empate promove);
     (b) taxa de urgente->normal do candidato <= a do campeão (empate promove); (c) os dois foram
-    medidos no mesmo holdout (mesmo ``split_hash``); (d) paridade ONNX (hook da Etapa 4).
-    Sem campeão, promove.
+    medidos no mesmo holdout (mesmo ``split_hash``); (d) o candidato tem ONNX válido e passa no
+    critério de paridade com o scikit-learn. Sem campeão, (a) a (c) não se aplicam, mas (d) sim:
+    nenhuma versão sem ONNX equivalente vira campeã.
     """
     reasons: list[str] = []
+    parity_ok, parity_reason = check_parity_requirement(candidate.get("onnx_parity"))
     if champion is None:
-        reasons.append("OK: não há campeão; a primeira versão é promovida.")
-        return {"promote": True, "reasons": reasons, "checks": {"no_champion": True}}
+        reasons.append("OK: não há campeão; critérios de métrica não se aplicam.")
+        _check(parity_ok, parity_reason, reasons)
+        return {
+            "promote": parity_ok,
+            "reasons": reasons,
+            "checks": {"no_champion": True, "onnx_parity": parity_ok},
+        }
     same_holdout = _check(
         candidate["split_hash"] is not None and candidate["split_hash"] == champion["split_hash"],
         "candidato e campeão medidos no mesmo holdout (split_hash idêntico).",
@@ -82,7 +103,6 @@ def decide_gate(
         f"{_pct(champion['urgent_as_normal_rate'])}.",
         reasons,
     )
-    parity_ok, parity_reason = parity()
     _check(parity_ok, parity_reason, reasons)
     checks = {
         "same_holdout": same_holdout,

@@ -20,6 +20,7 @@ htmlcov/
 # Dados (não versionados: licença CC BY-NC-ND) e artefatos locais
 /data/
 models/registry/
+models/bench/
 reports/tmp/
 
 # IDEs e sistema

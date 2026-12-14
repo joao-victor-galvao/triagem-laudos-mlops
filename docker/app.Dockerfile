@@ -62,7 +62,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH \
     PYTHONPATH=/app/src \
-    MODEL_BACKEND=sklearn
+    MODEL_BACKEND=onnx
 
 WORKDIR /app
 
