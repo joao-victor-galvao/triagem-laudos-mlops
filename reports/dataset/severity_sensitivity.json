@@ -1,0 +1,181 @@
+{
+  "with_severity": {
+    "n_train": 2982,
+    "n_urgent": 264,
+    "threshold": 0.4,
+    "cv": {
+      "f2_urgent_mean": 0.7495720847906412,
+      "f2_urgent_std": 0.036915570195944804,
+      "recall_urgent": 0.8825757575757576,
+      "precision_urgent": 0.4678714859437751,
+      "f1_macro": 0.7717477134960508,
+      "urgent_as_normal_rate": 0.011363636363636364,
+      "recall_urgent_fold_mean": 0.8825834542815674,
+      "recall_urgent_fold_std": 0.04829930494383619
+    },
+    "holdout": {
+      "f2_urgent": 0.7468354430379747,
+      "recall_urgent": 0.8805970149253731,
+      "precision_urgent": 0.4645669291338583,
+      "f1_macro": 0.7878421236249618,
+      "accuracy": 0.8378016085790885,
+      "confusion_matrix": [
+        [
+          260,
+          11,
+          0
+        ],
+        [
+          34,
+          306,
+          68
+        ],
+        [
+          0,
+          8,
+          59
+        ]
+      ],
+      "confusion_order": [
+        "normal",
+        "atencao",
+        "urgente"
+      ],
+      "urgent_as_normal_rate": 0.0,
+      "ci95": {
+        "f2_urgent": [
+          0.6698273730748535,
+          0.8101292812609646
+        ],
+        "recall_urgent": [
+          0.7999152542372883,
+          0.9491579060287492
+        ]
+      },
+      "n_samples": 746
+    },
+    "baseline": {
+      "cv": {
+        "ml": {
+          "f2_urgent_mean": 0.7495720847906412,
+          "f2_urgent_std": 0.036915570195944804,
+          "recall_urgent": 0.8825757575757576,
+          "precision_urgent": 0.4678714859437751,
+          "f1_macro": 0.7717477134960508,
+          "urgent_as_normal_rate": 0.011363636363636364
+        },
+        "baseline": {
+          "f2_urgent_mean": 0.5459771649324113,
+          "f2_urgent_std": 0.013335801429749017,
+          "recall_urgent": 0.9507575757575758,
+          "precision_urgent": 0.20193081255028159,
+          "f1_macro": 0.5619927800642368,
+          "urgent_as_normal_rate": 0.007575757575757576
+        },
+        "f2_gain": 0.20359491985822986
+      },
+      "holdout": {
+        "ml_f2_urgent": 0.7468354430379747,
+        "baseline_f2_urgent": 0.5898366606170599,
+        "f2_gain": 0.1569987824209148,
+        "f2_gain_ci95": [
+          0.08248542110454034,
+          0.23018561861171552
+        ]
+      },
+      "criterion_min_gain": 0.05,
+      "passes_criterion": true
+    },
+    "holdout_urgent": 67
+  },
+  "without_severity": {
+    "n_train": 2982,
+    "n_urgent": 365,
+    "threshold": 0.4,
+    "cv": {
+      "f2_urgent_mean": 0.7932946293158668,
+      "f2_urgent_std": 0.030527479251687122,
+      "recall_urgent": 0.8876712328767123,
+      "precision_urgent": 0.5567010309278351,
+      "f1_macro": 0.7898574772360641,
+      "urgent_as_normal_rate": 0.03561643835616438,
+      "recall_urgent_fold_mean": 0.8876712328767123,
+      "recall_urgent_fold_std": 0.03613946837882991
+    },
+    "holdout": {
+      "f2_urgent": 0.7852882703777336,
+      "recall_urgent": 0.8876404494382022,
+      "precision_urgent": 0.5374149659863946,
+      "f1_macro": 0.8080946008061641,
+      "accuracy": 0.8404825737265416,
+      "confusion_matrix": [
+        [
+          260,
+          11,
+          0
+        ],
+        [
+          30,
+          288,
+          68
+        ],
+        [
+          2,
+          8,
+          79
+        ]
+      ],
+      "confusion_order": [
+        "normal",
+        "atencao",
+        "urgente"
+      ],
+      "urgent_as_normal_rate": 0.02247191011235955,
+      "ci95": {
+        "f2_urgent": [
+          0.7191011235955056,
+          0.8392906562994201
+        ],
+        "recall_urgent": [
+          0.8199819277108433,
+          0.953514799154334
+        ]
+      },
+      "n_samples": 746
+    },
+    "baseline": {
+      "cv": {
+        "ml": {
+          "f2_urgent_mean": 0.7932946293158668,
+          "f2_urgent_std": 0.030527479251687122,
+          "recall_urgent": 0.8876712328767123,
+          "precision_urgent": 0.5567010309278351,
+          "f1_macro": 0.7898574772360641,
+          "urgent_as_normal_rate": 0.03561643835616438
+        },
+        "baseline": {
+          "f2_urgent_mean": 0.6495947247207807,
+          "f2_urgent_std": 0.015424674265093134,
+          "recall_urgent": 0.9616438356164384,
+          "precision_urgent": 0.2823813354786806,
+          "f1_macro": 0.6055403620936822,
+          "urgent_as_normal_rate": 0.005479452054794521
+        },
+        "f2_gain": 0.14369990459508608
+      },
+      "holdout": {
+        "ml_f2_urgent": 0.7852882703777336,
+        "baseline_f2_urgent": 0.6651017214397497,
+        "f2_gain": 0.12018654893798397,
+        "f2_gain_ci95": [
+          0.050381776042261725,
+          0.19001095253119907
+        ]
+      },
+      "criterion_min_gain": 0.05,
+      "passes_criterion": true
+    },
+    "holdout_urgent": 89
+  },
+  "conclusion_holds": true
+}

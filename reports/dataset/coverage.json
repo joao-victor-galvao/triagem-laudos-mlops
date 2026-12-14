@@ -1,0 +1,94 @@
+{
+  "dataset": {
+    "n_reports": 3728,
+    "words_quantiles": {
+      "0.05": 15.0,
+      "0.25": 25.0,
+      "0.5": 34.0,
+      "0.75": 45.0,
+      "0.95": 75.0
+    },
+    "words_mean": 37.5450643776824,
+    "by_class": {
+      "atencao": {
+        "n": 2042,
+        "median_words": 39.0,
+        "short_share": 0.03330068560235064
+      },
+      "normal": {
+        "n": 1355,
+        "median_words": 26.0,
+        "short_share": 0.09667896678966789
+      },
+      "urgente": {
+        "n": 331,
+        "median_words": 47.0,
+        "short_share": 0.027190332326283987
+      }
+    },
+    "short_text_threshold_words": 15,
+    "short_share": 0.055793991416309016,
+    "impression_only": {
+      "n": 483,
+      "share": 0.12956008583690987,
+      "by_class": {
+        "atencao": 264,
+        "normal": 157,
+        "urgente": 62
+      }
+    },
+    "findings_only_share": 0.001609442060085837
+  },
+  "section_dependence": {
+    "n_reports": 646,
+    "n_urgent": 49,
+    "full": {
+      "f2_urgent": 0.6734006734006734,
+      "recall_urgent": 0.8163265306122449,
+      "precision_urgent": 0.39603960396039606,
+      "urgent_as_normal_rate": 0.0,
+      "ci95": {
+        "f2_urgent": [
+          0.5693646878033,
+          0.7553091548245123
+        ],
+        "recall_urgent": [
+          0.7058489304812835,
+          0.9148936170212766
+        ]
+      }
+    },
+    "findings_only": {
+      "f2_urgent": 0.5952380952380952,
+      "recall_urgent": 0.7142857142857143,
+      "precision_urgent": 0.35714285714285715,
+      "urgent_as_normal_rate": 0.04081632653061224,
+      "ci95": {
+        "f2_urgent": [
+          0.4820980193387399,
+          0.6920912382185187
+        ],
+        "recall_urgent": [
+          0.5799736842105263,
+          0.8333333333333334
+        ]
+      }
+    },
+    "impression_only": {
+      "f2_urgent": 0.6923076923076923,
+      "recall_urgent": 0.9183673469387755,
+      "precision_urgent": 0.3488372093023256,
+      "urgent_as_normal_rate": 0.04081632653061224,
+      "ci95": {
+        "f2_urgent": [
+          0.5985669996072049,
+          0.7671974586936224
+        ],
+        "recall_urgent": [
+          0.8333333333333334,
+          0.9847656249999996
+        ]
+      }
+    }
+  }
+}

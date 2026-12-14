@@ -1,0 +1,244 @@
+{
+  "candidate": "logreg",
+  "hyperparameters": {
+    "clf__C": 0.3
+  },
+  "points": [
+    {
+      "fraction": 0.25,
+      "n_train": 754,
+      "n_urgent": 66,
+      "threshold": 0.35,
+      "cv": {
+        "f2_urgent_mean": 0.7534119471875611,
+        "f2_urgent_std": 0.06391549744372774,
+        "recall_urgent": 0.9545454545454546,
+        "precision_urgent": 0.40384615384615385,
+        "f1_macro": 0.7197557062871464,
+        "urgent_as_normal_rate": 0.0,
+        "recall_urgent_fold_mean": 0.9549450549450549,
+        "recall_urgent_fold_std": 0.036841878273055385
+      },
+      "holdout": {
+        "f2_urgent": 0.6990521327014217,
+        "recall_urgent": 0.8805970149253731,
+        "precision_urgent": 0.38311688311688313,
+        "f1_macro": 0.6458151411711782,
+        "accuracy": 0.6742627345844504,
+        "confusion_matrix": [
+          [
+            176,
+            95,
+            0
+          ],
+          [
+            45,
+            268,
+            95
+          ],
+          [
+            0,
+            8,
+            59
+          ]
+        ],
+        "confusion_order": [
+          "normal",
+          "atencao",
+          "urgente"
+        ],
+        "urgent_as_normal_rate": 0.0,
+        "ci95": {
+          "f2_urgent": [
+            0.6215096065540314,
+            0.7628962913967703
+          ],
+          "recall_urgent": [
+            0.7966101694915254,
+            0.9491525423728814
+          ]
+        },
+        "n_samples": 746
+      }
+    },
+    {
+      "fraction": 0.5,
+      "n_train": 1493,
+      "n_urgent": 132,
+      "threshold": 0.4,
+      "cv": {
+        "f2_urgent_mean": 0.7275233233471219,
+        "f2_urgent_std": 0.05205280169607251,
+        "recall_urgent": 0.8560606060606061,
+        "precision_urgent": 0.4538152610441767,
+        "f1_macro": 0.7280339989269157,
+        "urgent_as_normal_rate": 0.007575757575757576,
+        "recall_urgent_fold_mean": 0.8561253561253561,
+        "recall_urgent_fold_std": 0.059896854819454816
+      },
+      "holdout": {
+        "f2_urgent": 0.7268170426065163,
+        "recall_urgent": 0.8656716417910447,
+        "precision_urgent": 0.44274809160305345,
+        "f1_macro": 0.703425996759297,
+        "accuracy": 0.7359249329758714,
+        "confusion_matrix": [
+          [
+            203,
+            68,
+            0
+          ],
+          [
+            47,
+            288,
+            73
+          ],
+          [
+            0,
+            9,
+            58
+          ]
+        ],
+        "confusion_order": [
+          "normal",
+          "atencao",
+          "urgente"
+        ],
+        "urgent_as_normal_rate": 0.0,
+        "ci95": {
+          "f2_urgent": [
+            0.6461516853932585,
+            0.7919683153725707
+          ],
+          "recall_urgent": [
+            0.7733037974683544,
+            0.9365129596142254
+          ]
+        },
+        "n_samples": 746
+      }
+    },
+    {
+      "fraction": 0.75,
+      "n_train": 2237,
+      "n_urgent": 198,
+      "threshold": 0.4,
+      "cv": {
+        "f2_urgent_mean": 0.7377842601367811,
+        "f2_urgent_std": 0.038256645453321546,
+        "recall_urgent": 0.8686868686868687,
+        "precision_urgent": 0.46112600536193027,
+        "f1_macro": 0.7612097321348911,
+        "urgent_as_normal_rate": 0.010101010101010102,
+        "recall_urgent_fold_mean": 0.8682051282051282,
+        "recall_urgent_fold_std": 0.04504837052600235
+      },
+      "holdout": {
+        "f2_urgent": 0.7304785894206549,
+        "recall_urgent": 0.8656716417910447,
+        "precision_urgent": 0.4496124031007752,
+        "f1_macro": 0.779320636720732,
+        "accuracy": 0.8310991957104558,
+        "confusion_matrix": [
+          [
+            260,
+            11,
+            0
+          ],
+          [
+            35,
+            302,
+            71
+          ],
+          [
+            0,
+            9,
+            58
+          ]
+        ],
+        "confusion_order": [
+          "normal",
+          "atencao",
+          "urgente"
+        ],
+        "urgent_as_normal_rate": 0.0,
+        "ci95": {
+          "f2_urgent": [
+            0.6491582051664925,
+            0.7962657728066806
+          ],
+          "recall_urgent": [
+            0.7761194029850746,
+            0.9390336289726533
+          ]
+        },
+        "n_samples": 746
+      }
+    },
+    {
+      "fraction": 1.0,
+      "n_train": 2982,
+      "n_urgent": 264,
+      "threshold": 0.4,
+      "cv": {
+        "f2_urgent_mean": 0.7495720847906412,
+        "f2_urgent_std": 0.036915570195944804,
+        "recall_urgent": 0.8825757575757576,
+        "precision_urgent": 0.4678714859437751,
+        "f1_macro": 0.7717477134960508,
+        "urgent_as_normal_rate": 0.011363636363636364,
+        "recall_urgent_fold_mean": 0.8825834542815674,
+        "recall_urgent_fold_std": 0.04829930494383619
+      },
+      "holdout": {
+        "f2_urgent": 0.7468354430379747,
+        "recall_urgent": 0.8805970149253731,
+        "precision_urgent": 0.4645669291338583,
+        "f1_macro": 0.7878421236249618,
+        "accuracy": 0.8378016085790885,
+        "confusion_matrix": [
+          [
+            260,
+            11,
+            0
+          ],
+          [
+            34,
+            306,
+            68
+          ],
+          [
+            0,
+            8,
+            59
+          ]
+        ],
+        "confusion_order": [
+          "normal",
+          "atencao",
+          "urgente"
+        ],
+        "urgent_as_normal_rate": 0.0,
+        "ci95": {
+          "f2_urgent": [
+            0.6698273730748535,
+            0.8101292812609646
+          ],
+          "recall_urgent": [
+            0.7999152542372883,
+            0.9491579060287492
+          ]
+        },
+        "n_samples": 746
+      }
+    }
+  ],
+  "assessment": {
+    "from_fraction": 0.75,
+    "to_fraction": 1.0,
+    "cv_f2_gain": 0.01178782465386008,
+    "holdout_f2_gain": 0.016356853617319755,
+    "strong_gain_threshold": 0.03,
+    "still_rising_strongly": false
+  }
+}

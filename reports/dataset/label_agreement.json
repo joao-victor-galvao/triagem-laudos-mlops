@@ -1,0 +1,100 @@
+{
+  "with_severity": {
+    "n": 3728,
+    "accuracy": 0.7175429184549357,
+    "kappa": 0.5218631918539071,
+    "confusion_order": [
+      "normal",
+      "atencao",
+      "urgente"
+    ],
+    "confusion_matrix_mesh_rows_llm_cols": [
+      [
+        1283,
+        68,
+        4
+      ],
+      [
+        775,
+        1183,
+        84
+      ],
+      [
+        4,
+        118,
+        209
+      ]
+    ],
+    "urgent_axis": {
+      "both_urgent": 209,
+      "mesh_only": 122,
+      "llm_only": 88,
+      "neither": 3309,
+      "kappa_binary": 0.6349477983931511
+    },
+    "mesh_attention_llm_normal": {
+      "n": 775,
+      "top_mesh_terms": {
+        "lung": 161,
+        "thoracic vertebrae": 136,
+        "calcinosis": 94,
+        "spine": 79,
+        "calcified granuloma": 74,
+        "scoliosis": 50,
+        "atherosclerosis": 47,
+        "aorta": 43,
+        "aorta, thoracic": 38,
+        "osteophyte": 38
+      }
+    }
+  },
+  "without_severity": {
+    "n": 3728,
+    "accuracy": 0.7263948497854077,
+    "kappa": 0.5441682325334676,
+    "confusion_order": [
+      "normal",
+      "atencao",
+      "urgente"
+    ],
+    "confusion_matrix_mesh_rows_llm_cols": [
+      [
+        1283,
+        68,
+        4
+      ],
+      [
+        763,
+        1144,
+        12
+      ],
+      [
+        16,
+        157,
+        281
+      ]
+    ],
+    "urgent_axis": {
+      "both_urgent": 281,
+      "mesh_only": 173,
+      "llm_only": 16,
+      "neither": 3258,
+      "kappa_binary": 0.7215108622273376
+    },
+    "mesh_attention_llm_normal": {
+      "n": 763,
+      "top_mesh_terms": {
+        "lung": 160,
+        "thoracic vertebrae": 134,
+        "calcinosis": 94,
+        "spine": 77,
+        "calcified granuloma": 74,
+        "scoliosis": 50,
+        "atherosclerosis": 47,
+        "aorta": 43,
+        "aorta, thoracic": 38,
+        "osteophyte": 38
+      }
+    }
+  }
+}
