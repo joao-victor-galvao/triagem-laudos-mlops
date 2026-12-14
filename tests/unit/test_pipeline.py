@@ -1,42 +1,11 @@
 import json
-from functools import partial
-from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from synthetic import make_raw
 from triage import pipeline
 from triage.config import Settings
-from triage.data import validate
 from triage.models.registry import load_champion
-
-
-@pytest.fixture
-def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
-    raw_dir = tmp_path / "data" / "raw"
-    raw_dir.mkdir(parents=True)
-    make_raw((150, 170, 60)).to_csv(raw_dir / "indiana_reports.csv", index=False)
-    monkeypatch.setattr(validate, "MIN_ROWS", 100)
-    small = partial(
-        pipeline.train_candidates,
-        candidates=["logreg", "complement_nb"],
-        grids={"logreg": {"clf__C": [1]}, "complement_nb": {"clf__alpha": [0.3]}},
-        n_splits=3,
-    )
-    monkeypatch.setattr(pipeline, "train_candidates", small)
-    monkeypatch.setattr(
-        pipeline, "evaluate_on_holdout", partial(pipeline.evaluate_on_holdout, n_bootstrap=50)
-    )
-    return Settings(
-        data_dir=tmp_path / "data",
-        raw_dir=raw_dir,
-        processed_dir=tmp_path / "data" / "processed",
-        state_dir=tmp_path / "data" / "state",
-        registry_dir=tmp_path / "models" / "registry",
-        champion_path=tmp_path / "models" / "champion",
-        reports_dir=tmp_path / "reports",
-    )
 
 
 def test_run_training_end_to_end(settings: Settings) -> None:
@@ -71,9 +40,10 @@ def test_holdout_is_stable_across_runs_and_waves(settings: Settings) -> None:
 def test_cli_parser_and_main(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pipeline, "get_settings", lambda: settings)
     args = pipeline.build_parser().parse_args(
-        ["train", "--wave", "2", "--promote", "--no-severity"]
+        ["train", "--wave", "2", "--promote", "--no-severity", "--label-noise", "0.3"]
     )
     assert (args.wave, args.promote, args.no_severity) == (2, True, True)
+    assert args.label_noise == 0.3
 
     assert pipeline.main(["train", "--wave", "1"]) == 0
     assert list((settings.registry_dir).iterdir())

@@ -172,3 +172,15 @@ def _refresh_counts(df: pd.DataFrame, splits: pd.DataFrame, waves_path: Path) ->
     state = json.loads(waves_path.read_text(encoding="utf-8"))
     state.update(wave_counts(df, splits, len(WAVE_FRACTIONS)))
     waves_path.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def holdout_hash(df: pd.DataFrame, splits: pd.DataFrame) -> str:
+    """Identidade do conjunto de avaliação: hash dos pares (uid, rótulo) do holdout.
+
+    Diferente de :func:`data_hash`, inclui o rótulo: duas versões só são comparáveis no gate se
+    foram medidas nos **mesmos laudos com os mesmos rótulos**.
+    """
+    holdout_uids = splits.loc[splits[SPLIT_COLUMN] == SPLIT_HOLDOUT, COL_UID]
+    holdout = df[df[COL_UID].isin(holdout_uids)]
+    pairs = sorted(zip(holdout[COL_UID].astype(int), holdout[COL_LABEL], strict=True))
+    return hashlib.sha256(repr(pairs).encode("utf-8")).hexdigest()
