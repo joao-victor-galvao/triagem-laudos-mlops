@@ -5,7 +5,7 @@
 #   api     : python:slim + venv + código + modelo campeão, usuário não-root, sem Poetry
 #             (imagem de produção da API; sem pandas, pyarrow, kaggle nem ferramentas de build).
 
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 
 ARG POETRY_VERSION=2.5.3
 
@@ -37,7 +37,7 @@ USER dev
 
 CMD ["bash"]
 
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 ARG POETRY_VERSION=2.5.3
 
@@ -56,7 +56,7 @@ RUN VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH poetry install --only main --
     && find /opt/venv -type d -name __pycache__ -prune -exec rm -rf {} + \
     && pip --python /opt/venv/bin/python uninstall -y pip setuptools wheel 2>/dev/null || true
 
-FROM python:3.12-slim AS api
+FROM python:3.15-slim AS api
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

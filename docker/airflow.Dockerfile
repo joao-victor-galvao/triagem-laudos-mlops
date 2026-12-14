@@ -11,7 +11,7 @@
 
 ARG AIRFLOW_VERSION=3.4.1
 
-FROM python:3.12-slim AS requirements
+FROM python:3.15-slim AS requirements
 
 ARG POETRY_VERSION=2.5.3
 
