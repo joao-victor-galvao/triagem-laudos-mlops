@@ -66,7 +66,7 @@ def run_download(settings: Settings) -> None:
 
 
 def run_learning_curve(settings: Settings) -> None:
-    """Curva de aprendizado do campeão (25/50/75/100% do treino)."""
+    """Curva de aprendizado do campeão (frações 25, 50, 75 e 100 por cento do treino)."""
     train, holdout = load_train_holdout(settings, load_raw(settings))
     curve = learning_curve(train, holdout, champion_spec(settings), seed=settings.seed)
     write_result(settings, "learning_curve", curve)
@@ -242,7 +242,8 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("download-llm-labels", help="baixa os rótulos do LLM (opcional)")
     for name, func in ALL_STEPS.items():
-        commands.add_parser(name, help=(func.__doc__ or "").strip().splitlines()[0])
+        summary = (func.__doc__ or "").strip().splitlines()[0]
+        commands.add_parser(name, help=summary.replace("%", "%%"))  # argparse formata o help com %
     commands.add_parser("all", help="roda todas as análises automáticas")
     commands.add_parser("review-sample", help="imprime os casos sorteados para leitura")
     assemble = commands.add_parser("review-assemble", help="monta manual_review.csv")

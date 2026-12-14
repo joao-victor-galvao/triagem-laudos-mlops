@@ -49,3 +49,10 @@ def test_review_flow_never_writes_report_text(
     written = (out / REVIEW_FILENAME).read_text(encoding="utf-8")
     assert "pneumothorax with pleural effusion" not in written.lower()
     assert (out / "manual_review_summary.json").is_file()
+
+
+def test_help_renders_without_error(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        cli.build_parser().parse_args(["--help"])
+    assert exit_info.value.code == 0
+    assert "learning-curve" in capsys.readouterr().out
