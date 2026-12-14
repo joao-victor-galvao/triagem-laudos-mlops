@@ -284,14 +284,22 @@ def evaluate(settings: Settings, version: str) -> Step:
 
 # --- 5b. Exportação ONNX e paridade ---------------------------------------------------------------
 def export_onnx(settings: Settings, version: str) -> Step:
-    """Exporta a versão para ONNX e mede a paridade com o scikit-learn no holdout inteiro.
+    """Exporta a versão do registro para ONNX e mede a paridade (ver :func:`export_onnx_dir`)."""
+    return export_onnx_dir(settings, settings.registry_dir / version)
 
-    Grava ``model.onnx`` na pasta da versão e o bloco ``parity`` (+ ``onnx_opset``) no
-    ``metadata.json``. Se a exportação for impossível ou a paridade falhar, o ONNX é descartado e
-    o motivo fica registrado: o quality gate recusa a promoção (paridade é requisito).
+
+def export_onnx_dir(
+    settings: Settings, version_dir: Path, *, write_training_report: bool = True
+) -> Step:
+    """Exporta o modelo de ``version_dir`` para ONNX e mede a paridade no holdout inteiro.
+
+    Grava ``model.onnx`` na pasta e o bloco ``parity`` (+ ``onnx_opset``) no ``metadata.json``.
+    Se a exportação for impossível ou a paridade falhar, o ONNX é descartado e o motivo fica
+    registrado: o quality gate recusa a promoção (paridade é requisito). Serve a versões do
+    registro e ao campeão (``write_training_report=False``, para não reescrever o relatório).
     """
-    version_dir = settings.registry_dir / version
     model, meta = load_champion(version_dir)
+    version = str(meta["version"])
     _, holdout, _ = _load_data(settings, int(meta["wave"]))
     onnx_path = version_dir / ONNX_FILENAME
     meta.pop(ONNX_OPSET_KEY, None)
@@ -309,7 +317,7 @@ def export_onnx(settings: Settings, version: str) -> Step:
         onnx_path.unlink(missing_ok=True)  # ONNX divergente nunca chega ao campeão
     meta[PARITY_KEY] = parity
     dump_json(meta, version_dir / METADATA_FILENAME)
-    if meta.get("holdout_metrics") is not None:
+    if write_training_report and meta.get("holdout_metrics") is not None:
         write_reports(meta, settings.reports_dir)
     logger.info("Paridade ONNX da versão %s: aprovada=%s.", version, parity["passed"])
     return {"version": version, PARITY_KEY: parity}

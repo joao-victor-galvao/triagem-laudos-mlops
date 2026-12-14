@@ -5,6 +5,7 @@ import pytest
 
 from triage import pipeline
 from triage.config import Settings
+from triage.models.export_onnx import OnnxExportError
 from triage.models.registry import load_champion
 
 
@@ -49,3 +50,32 @@ def test_cli_parser_and_main(settings: Settings, monkeypatch: pytest.MonkeyPatch
 
     assert pipeline.main(["train", "--wave", "1"]) == 0
     assert list((settings.registry_dir).iterdir())
+
+
+def test_export_onnx_cli_updates_the_champion(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "get_settings", lambda: settings)
+    pipeline.run_training(1, promote_champion=True, use_severity=True, settings=settings)
+    (settings.champion_path / "model.onnx").unlink()
+
+    assert pipeline.main(["export-onnx"]) == 0
+
+    _, meta = load_champion(settings.champion_path)
+    assert (settings.champion_path / "model.onnx").is_file()
+    assert meta["parity"]["passed"] is True and meta["onnx_opset"] >= 13
+
+
+def test_export_onnx_cli_for_a_registry_version_and_failure_exit_code(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "get_settings", lambda: settings)
+    meta = pipeline.run_training(1, promote_champion=False, use_severity=True, settings=settings)
+    assert pipeline.main(["export-onnx", "--version", meta["version"]]) == 0
+
+    def unsupported(*_: object, **__: object) -> None:
+        msg = "sem suporte"
+        raise OnnxExportError(msg)
+
+    monkeypatch.setattr(pipeline.steps, "export_to_onnx", unsupported)
+    assert pipeline.main(["export-onnx", "--version", meta["version"]]) == 1
