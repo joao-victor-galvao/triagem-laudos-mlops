@@ -51,7 +51,10 @@ RUN pip install "poetry==${POETRY_VERSION}" && python -m venv /opt/venv
 
 WORKDIR /app
 COPY pyproject.toml poetry.lock ./
-RUN VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH poetry install --only main --no-root
+RUN VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH poetry install --only main --no-root \
+    && find /opt/venv -type d -name tests -prune -exec rm -rf {} + \
+    && find /opt/venv -type d -name __pycache__ -prune -exec rm -rf {} + \
+    && pip --python /opt/venv/bin/python uninstall -y pip setuptools wheel 2>/dev/null || true
 
 FROM python:3.12-slim AS api
 
