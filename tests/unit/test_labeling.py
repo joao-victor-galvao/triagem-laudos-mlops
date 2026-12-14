@@ -22,7 +22,8 @@ from triage.labels import Label
         ("Granuloma/lung;Calcinosis", Label.ATTENTION),
         ("Granuloma/lung ; Pneumonia/lingula", Label.URGENT),
         ("Pleural Effusion/small;Pneumonia/lingula", Label.URGENT),
-        ("normal;No Indexing", Label.ATTENTION),
+        ("normal;No Indexing", Label.NORMAL),
+        ("No Indexing;Granuloma", Label.ATTENTION),
     ],
 )
 def test_label_from_mesh(mesh: str, expected: Label | None) -> None:

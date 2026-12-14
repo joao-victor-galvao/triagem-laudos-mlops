@@ -1,6 +1,7 @@
 """Rotulagem de urgência a partir da coluna ``MeSH``.
 
-Prioridade: normal > descarte > urgente > atenção (ver :func:`label_from_mesh`). O rótulo vem
+Prioridade: termos de descarte são ignorados; depois normal > urgente > atenção (ver
+:func:`label_from_mesh`). O rótulo vem
 **somente** do MeSH; o texto do laudo nunca é consultado aqui.
 """
 
@@ -53,8 +54,8 @@ def label_from_mesh(mesh: str, *, use_severity: bool = True) -> Label | None:
         indexação/qualidade técnica).
     """
     items = parse_mesh(mesh)
-    terms = {term for term, _ in items}
-    if not terms or terms <= _DROP:
+    terms = {term for term, _ in items} - _DROP
+    if not terms:
         return None
     if terms <= {MESH_NORMAL_TERM}:
         return Label.NORMAL
