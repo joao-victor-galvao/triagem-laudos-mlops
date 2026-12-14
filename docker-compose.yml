@@ -107,9 +107,57 @@ services:
       api:
         condition: service_healthy
 
-  # Serviços futuros (perfil padrão, sobem com `docker compose up`):
-  #   prometheus  (Etapa 3)  coleta de métricas e alertas
-  #   grafana     (Etapa 3)  dashboards provisionados
+  # Monitoramento (perfil padrão): `docker compose up -d` sobe API + Prometheus + Grafana.
+  # Imagens com tag fixa; o CI valida a configuração com a mesma tag do Prometheus (ci.yml).
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  # Login: usuário `admin`, senha GRAFANA_ADMIN_PASSWORD (.env). O acesso anônimo é somente
+  # leitura (Viewer), só para a demonstração: desligue-o fora do laboratório.
+  grafana:
+    image: grafana/grafana:12.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/triage-api.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
 
   # --- Airflow (profile `airflow`): retreino orquestrado -------------------------------------
   #   docker compose --profile airflow up -d --build
@@ -187,3 +235,5 @@ services:
 
 volumes:
   postgres-db-volume:
+  prometheus-data:
+  grafana-data:
