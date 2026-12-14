@@ -1,0 +1,55 @@
+[project]
+name = "triage-laudos"
+version = "0.1.0"
+description = "Triagem de urgência de laudos de raio-X de tórax com pipeline MLOps completo."
+authors = [{ name = "Joao Victor Galvao" }]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = ["pydantic (>=2.14.4,<3.0.0)", "pydantic-settings (>=2.16.4,<3.0.0)"]
+
+[tool.poetry]
+packages = [{ include = "triage", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.2.0"
+pytest-cov = "^7.1.0"
+ruff = "^0.17.7"
+mypy = "^2.4.1"
+pre-commit = "^4.7.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C90", "ANN", "D", "PL", "RUF"]
+# D100/D104: docstring de módulo/pacote não é exigida em todo arquivo; PLR0913: funções de
+# pipeline de ML costumam ter muitos parâmetros nomeados.
+ignore = ["D100", "D104", "PLR0913"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN", "PLR2004"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 6
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --cov=triage --cov-report=term-missing --cov-fail-under=85"

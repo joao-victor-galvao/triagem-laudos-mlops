@@ -1,0 +1,31 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+
+  # Hooks locais OPCIONAIS: rodam dentro do container `dev` (não há Python no host).
+  # Quem garante a qualidade é o CI; estes hooks só antecipam o feedback.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: docker compose run --rm dev ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: docker compose run --rm dev ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        entry: docker compose run --rm dev mypy src
+        language: system
+        types: [python]
+        pass_filenames: false
