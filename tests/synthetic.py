@@ -1,7 +1,16 @@
 """Geradores de dados sintéticos (nenhum teste usa o dataset real)."""
 
+from functools import lru_cache
+from pathlib import Path
+
+import joblib
 import numpy as np
 import pandas as pd
+
+from triage.config import DEFAULT_SEED, METADATA_FILENAME, MODEL_FILENAME
+from triage.data.preprocess import build_dataset
+from triage.models.registry import dump_json
+from triage.models.train import candidate_specs, evaluate_on_holdout
 
 FILLER = [
     "heart",
@@ -62,3 +71,36 @@ def make_raw(counts: tuple[int, int, int] = (60, 70, 24), seed: int = 0) -> pd.D
     raw["indication"] = "SECRET_INDICATION"
     raw["comparison"] = "SECRET_COMPARISON"
     return raw
+
+
+@lru_cache(maxsize=1)
+def _trained_logreg() -> tuple[object, dict[str, object]]:
+    """Treina (uma vez por processo) um logreg minúsculo e as métricas de holdout dele."""
+    dataset = build_dataset(make_raw((60, 70, 24)))
+    model = candidate_specs(DEFAULT_SEED)["logreg"].factory(DEFAULT_SEED)
+    model.set_params(clf__C=1.0)
+    model.fit(dataset["text"], dataset["label"])
+    holdout = evaluate_on_holdout(model, 0.4, dataset, seed=DEFAULT_SEED, n_bootstrap=20)
+    return model, holdout
+
+
+def make_champion(directory: Path, version: str = "v1") -> Path:
+    """Grava um campeão falso (logreg sintético) em ``directory`` e o devolve."""
+    model, holdout = _trained_logreg()
+    metadata = {
+        "version": version,
+        "wave": 1,
+        "created_at": "2026-12-14T15:45:10+00:00",
+        "candidate": "logreg",
+        "threshold": 0.4,
+        "classes": ["atencao", "normal", "urgente"],
+        "holdout_metrics": holdout,
+    }
+    directory.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, directory / MODEL_FILENAME)
+    dump_json(metadata, directory / METADATA_FILENAME)
+    return directory
+
+
+ADMIN_TOKEN = "token-de-teste"
+REPORT = "Large right pneumothorax with pleural effusion and consolidation."

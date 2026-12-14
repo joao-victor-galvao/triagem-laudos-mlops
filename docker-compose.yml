@@ -1,9 +1,7 @@
-# Uso em desenvolvimento (tudo roda em container; não há Python no host):
-#   docker compose run --rm dev pytest
-#   docker compose run --rm dev ruff check .
 services:
   dev:
     profiles: ["dev"]
+    image: triage-laudos-dev
     build:
       context: .
       dockerfile: docker/app.Dockerfile
@@ -14,8 +12,58 @@ services:
       - ${KAGGLE_DIR:-./.kaggle-missing}:/home/dev/.kaggle:ro
     working_dir: /app
 
+  # API de triagem (perfil padrão: sobe com `docker compose up`). Limites de 1 CPU / 1 GB para os
+  # números de latência serem comparáveis e representativos de nuvem.
+  api:
+    image: triage-laudos-api
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+      target: api
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_BACKEND: sklearn # passa a "onnx" na Etapa 4
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      # O campeão é lido daqui: o /admin/reload enxerga o modelo que a DAG promover.
+      - ./models:/app/models:ro
+    cpus: "1.0"
+    mem_limit: 1g
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+
+  # Benchmark de latência contra a API (mesmos limites de recurso do serviço `api`):
+  #   docker compose --profile bench run --rm bench python -m triage.benchmark.latency \
+  #       --mode http --url http://api:8000 --label baseline_sklearn_http
+  bench:
+    profiles: ["bench"]
+    image: triage-laudos-dev
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+      target: dev
+    volumes:
+      - .:/app
+    working_dir: /app
+    environment:
+      MODEL_BACKEND: sklearn
+    cpus: "1.0"
+    mem_limit: 1g
+    depends_on:
+      api:
+        condition: service_healthy
+
   # Serviços futuros (perfil padrão, sobem com `docker compose up`):
-  #   api         (Etapa 1)  API FastAPI de triagem
   #   prometheus  (Etapa 3)  coleta de métricas e alertas
   #   grafana     (Etapa 3)  dashboards provisionados
   # Profile `airflow` (Etapa 2): orquestração do retreino.

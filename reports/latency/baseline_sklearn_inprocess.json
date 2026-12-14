@@ -1,0 +1,58 @@
+{
+  "label": "baseline_sklearn_inprocess",
+  "mode": "inprocess",
+  "url": null,
+  "warmup": 200,
+  "n": 2000,
+  "text_source": "holdout (746 laudos, ciclados em ordem fixa)",
+  "environment": {
+    "python": "3.12.16",
+    "sklearn": "1.10.0",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "cpu_count": 16,
+    "cgroup_cpu_max": "100000 100000",
+    "git_commit": "66d4f169"
+  },
+  "model": {
+    "backend": "sklearn",
+    "version": "20261214T154510Z-2c2fdcf3-w1",
+    "load_time_ms": 1336.635694,
+    "artifact_mb": 0.1393270492553711
+  },
+  "peak_rss_mb": 252.4,
+  "scenarios": [
+    {
+      "batch_size": 1,
+      "n": 2000,
+      "p50": 0.608247,
+      "p95": 0.8235523499999999,
+      "p99": 0.9875340799999999,
+      "mean": 0.6295515005,
+      "max": 1.212667,
+      "p95_per_report_ms": 0.8235523499999999,
+      "throughput_reports_per_s": 1588.4323986294748
+    },
+    {
+      "batch_size": 8,
+      "n": 2000,
+      "p50": 0.9500255,
+      "p95": 1.4030443999999997,
+      "p99": 1.6625527299999998,
+      "mean": 0.9964972514999999,
+      "max": 2.073185,
+      "p95_per_report_ms": 0.17538054999999997,
+      "throughput_reports_per_s": 8028.120486993637
+    },
+    {
+      "batch_size": 32,
+      "n": 2000,
+      "p50": 1.9197195,
+      "p95": 2.7626720499999995,
+      "p99": 3.31880439,
+      "mean": 2.0116609005,
+      "max": 5.016732,
+      "p95_per_report_ms": 0.08633350156249998,
+      "throughput_reports_per_s": 15907.253549565125
+    }
+  ]
+}

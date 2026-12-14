@@ -10,6 +10,7 @@ from triage.config import get_settings
 ENV_VARS = (
     "MODEL_BACKEND",
     "LOG_LEVEL",
+    "ADMIN_TOKEN",
     "TRIAGE_SEED",
     "TRIAGE_DATA_DIR",
     "TRIAGE_RAW_DIR",
