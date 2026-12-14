@@ -1,0 +1,100 @@
+name: Release (CD)
+
+# Publica a imagem da API no GitHub Container Registry.
+#   - push na main  -> tags `sha-<curto>` e `latest`
+#   - tag vX.Y.Z    -> tags `sha-<curto>`, `X.Y.Z` e `X.Y`
+#
+# Por que não `workflow_run` do CI? Ele roda sempre a partir da branch padrão, exige resolver o
+# commit certo (head_sha) e não cobre bem as tags. Aqui o mesmo workflow constrói a imagem e faz
+# um smoke test (/ready e /predict) ANTES de publicar: simples, autocontido e confiável. A
+# qualidade do código (lint, tipos, testes) já é garantida pelo CI obrigatório no PR que chegou
+# à main (branch protegida); este workflow garante que o artefato publicado de fato sobe.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/joao-victor-galvao/triagem-laudos-mlops-api
+  SMOKE_IMAGE: triage-laudos-api:release-candidate
+  SMOKE_ADMIN_TOKEN: token-de-teste-release
+
+jobs:
+  publish:
+    name: Publicar imagem da API (GHCR)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Metadados da imagem (tags e labels OCI)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,format=short,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.title=triagem-laudos-mlops-api
+            org.opencontainers.image.description=API de triagem de laudos de raio-X de tórax (normal, atenção, urgente)
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=MIT
+
+      - name: Construir o estágio api (para o smoke test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/app.Dockerfile
+          target: api
+          load: true
+          tags: ${{ env.SMOKE_IMAGE }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test da imagem
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            -e ADMIN_TOKEN="${SMOKE_ADMIN_TOKEN}" -e MODEL_BACKEND=sklearn "${SMOKE_IMAGE}"
+          for i in $(seq 1 45); do
+            if curl -fsS http://localhost:8000/ready; then echo; break; fi
+            if [ "$i" = 45 ]; then docker logs api; echo "API não ficou pronta" >&2; exit 1; fi
+            sleep 2
+          done
+          curl -fsS -X POST http://localhost:8000/predict \
+            -H 'Content-Type: application/json' \
+            -d '{"text": "Small right pleural effusion. The heart size is normal."}' \
+            | jq -e '.label | IN("normal", "atencao", "urgente")'
+          docker rm -f api
+
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar (camadas vêm do cache do passo anterior)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/app.Dockerfile
+          target: api
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

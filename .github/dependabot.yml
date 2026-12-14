@@ -1,0 +1,38 @@
+# Atualizações mensais, no máximo 3 PRs abertos por ecossistema, com minor/patch agrupados.
+# O prefixo do commit já segue Conventional Commits para passar no workflow pr-title.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  # Poetry (pyproject.toml + poetry.lock na raiz) é tratado pelo ecossistema `pip`.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+
+  # Imagens base dos Dockerfiles em /docker (python:3.12-slim e apache/airflow).
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      docker-minor-patch:
+        update-types: [minor, patch]

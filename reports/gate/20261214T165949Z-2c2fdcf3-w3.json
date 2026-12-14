@@ -1,0 +1,35 @@
+{
+  "version": "20261214T165949Z-2c2fdcf3-w3",
+  "decided_at": "2026-12-14T17:00:05+00:00",
+  "promote": false,
+  "reasons": [
+    "OK: candidato e campeão medidos no mesmo holdout (split_hash idêntico).",
+    "FALHA: F2 urgente do candidato 0.7071 >= campeão 0.7305.",
+    "OK: urgente->normal do candidato 0,00% <= campeão 0,00%.",
+    "OK: paridade ONNX: entra na Etapa 4"
+  ],
+  "checks": {
+    "same_holdout": true,
+    "f2_urgent": false,
+    "urgent_as_normal": true,
+    "onnx_parity": true
+  },
+  "candidate": {
+    "version": "20261214T165949Z-2c2fdcf3-w3",
+    "wave": 3,
+    "f2_urgent": 0.7070707070707071,
+    "recall_urgent": 0.835820895522388,
+    "urgent_as_normal_rate": 0.0,
+    "split_hash": "374e351a244b826366c720cec816f9be9855170e21d3a61c4953191b9209c21f",
+    "reevaluated_on_current_holdout": false
+  },
+  "champion": {
+    "version": "20261214T165307Z-2c2fdcf3-w2",
+    "wave": 2,
+    "f2_urgent": 0.7304785894206549,
+    "recall_urgent": 0.8656716417910447,
+    "urgent_as_normal_rate": 0.0,
+    "split_hash": "374e351a244b826366c720cec816f9be9855170e21d3a61c4953191b9209c21f",
+    "reevaluated_on_current_holdout": false
+  }
+}

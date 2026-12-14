@@ -1,3 +1,47 @@
+# Base comum dos serviços do Airflow (LocalExecutor; sem Celery/Redis nem triggerer, que a DAG
+# não usa). O repositório inteiro entra em /opt/airflow/project (código, data/, models/, reports/)
+# e as tarefas rodam no venv isolado /opt/triage-venv (ver docker/airflow.Dockerfile).
+x-airflow-common: &airflow-common
+  profiles: ["airflow"]
+  image: triage-laudos-airflow
+  # Mesmo uid do serviço `dev` (1000), dono dos arquivos de data/ e models/ no repositório: assim
+  # o Airflow escreve nas mesmas pastas. Em Linux com outro uid, defina AIRFLOW_UID no .env.
+  user: "${AIRFLOW_UID:-1000}:0"
+  build:
+    context: .
+    dockerfile: docker/airflow.Dockerfile
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:airflow@postgres/airflow
+    # Autenticação local simples: usuário `admin`, senha vinda do .env (ver .env.example).
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/simple_auth_manager_passwords.json
+    AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+    # Segredos de desenvolvimento local, compartilhados entre os serviços (troque fora do lab).
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-triage-laudos-jwt-secret-local-dev-0123456789}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_JWT_SECRET:-triage-laudos-jwt-secret-local-dev-0123456789}
+    # Caminhos absolutos do projeto (não dependem do diretório de trabalho da tarefa).
+    TRIAGE_DATA_DIR: /opt/airflow/project/data
+    TRIAGE_RAW_DIR: /opt/airflow/project/data/raw
+    TRIAGE_PROCESSED_DIR: /opt/airflow/project/data/processed
+    TRIAGE_STATE_DIR: /opt/airflow/project/data/state
+    TRIAGE_MODELS_DIR: /opt/airflow/project/models
+    TRIAGE_REGISTRY_DIR: /opt/airflow/project/models/registry
+    TRIAGE_CHAMPION_PATH: /opt/airflow/project/models/champion
+    TRIAGE_REPORTS_DIR: /opt/airflow/project/reports
+    # Recarga da API após a promoção.
+    TRIAGE_API_URL: http://api:8000
+    ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - .:/opt/airflow/project
+    # Credencial do Kaggle (somente leitura); só é usada se data/raw estiver vazio.
+    - ${KAGGLE_DIR:-./.kaggle-missing}:/home/airflow/.kaggle:ro
+
 services:
   dev:
     profiles: ["dev"]
@@ -66,4 +110,80 @@ services:
   # Serviços futuros (perfil padrão, sobem com `docker compose up`):
   #   prometheus  (Etapa 3)  coleta de métricas e alertas
   #   grafana     (Etapa 3)  dashboards provisionados
-  # Profile `airflow` (Etapa 2): orquestração do retreino.
+
+  # --- Airflow (profile `airflow`): retreino orquestrado -------------------------------------
+  #   docker compose --profile airflow up -d --build
+  # UI em http://localhost:8080 (usuário `admin`, senha = AIRFLOW_ADMIN_PASSWORD do .env).
+  # A `api` (perfil padrão) sobe junto, na mesma rede, para receber o POST /admin/reload.
+  postgres:
+    profiles: ["airflow"]
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+
+  # Migra o banco de metadados e sai (o usuário admin é do simple auth manager: ver env acima).
+  airflow-init:
+    <<: *airflow-common
+    command: ["db", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  airflow-apiserver:
+    <<: *airflow-common
+    command: ["api-server"]
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: ["scheduler"]
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: ["dag-processor"]
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-db-volume:

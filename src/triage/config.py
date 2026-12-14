@@ -18,6 +18,8 @@ MAX_TEXT_CHARS = 20_000
 MAX_BATCH = 64
 """Máximo de laudos por requisição em lote; ``Settings.max_batch`` só reduz."""
 DEFAULT_API_WARMUP_REQUESTS = 20
+DEFAULT_API_URL = "http://api:8000"
+"""URL da API vista de dentro da rede do compose (usada pela DAG para pedir o reload)."""
 """Chamadas de aquecimento do modelo na subida da API."""
 
 
@@ -53,6 +55,7 @@ class Settings(BaseSettings):
     )
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
     admin_token: SecretStr | None = Field(default=None, validation_alias="ADMIN_TOKEN")
+    api_url: str = DEFAULT_API_URL
     api_warmup_requests: int = Field(default=DEFAULT_API_WARMUP_REQUESTS, ge=0)
     max_text_chars: int = Field(default=MAX_TEXT_CHARS, ge=1, le=MAX_TEXT_CHARS)
     max_batch: int = Field(default=MAX_BATCH, ge=1, le=MAX_BATCH)
@@ -189,3 +192,26 @@ BENCH_HTTP_TIMEOUT_S = 30.0
 BENCH_REPORTS_SUBDIR = "latency"
 LATENCY_SLO_P95_MS = 50.0
 """Meta de serviço: p95 por laudo via HTTP (lote 1) abaixo deste valor, em ms."""
+
+# --- Orquestração (passos do pipeline, quality gate e DAG) -------------------------------------
+MAX_WAVE = len(WAVE_FRACTIONS)
+"""Última onda de treino disponível."""
+
+LABEL_NOISE_MAX = 0.5
+"""Fração máxima de rótulos embaralhados (só para demonstrar que o gate recusa um modelo pior)."""
+
+DATASET_META_FILENAME = "dataset_meta.json"
+"""Metadados do dataset processado (hash dos dados brutos, regra de gravidade, contagens)."""
+
+GATE_FILENAME = "gate.json"
+GATE_REPORT_SUBDIR = "gate"
+TRAINING_REPORT_SUBDIR = "training"
+TRAINING_LATEST_REPORT = "latest.md"
+
+ONNX_PARITY_PENDING_REASON = "paridade ONNX: entra na Etapa 4"
+"""Motivo registrado enquanto a checagem de paridade ONNX não existe (hoje sempre aprovada)."""
+
+RELOAD_PATH = "/admin/reload"
+RELOAD_TIMEOUT_S = 30.0
+RELOAD_RETRIES = 3
+RELOAD_BACKOFF_S = 5.0

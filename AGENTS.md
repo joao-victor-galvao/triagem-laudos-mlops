@@ -82,21 +82,22 @@ comandos `docker run -v` com `MSYS_NO_PATHCONV=1`.
 triagem-laudos-mlops/
 ├── src/triage/
 │   ├── config.py
-│   ├── data/        ingest · validate · labeling · preprocess · split
-│   ├── models/      baseline_rules · train · evaluate · export_onnx · registry
+│   ├── data/        ingest · validate · labeling · preprocess · split · noise
+│   ├── models/      baseline_rules · train · evaluate · gate · export_onnx · registry
 │   ├── inference/   predictor (Protocol) · sklearn_predictor · onnx_predictor
+│   ├── orchestration/ steps (passos do pipeline, usados pelo CLI e pela DAG) · reporting
 │   ├── api/         main · schemas · metrics · routes/
 │   └── benchmark/   latency
 ├── dags/            DAG do Airflow (retreino com quality gate)
 ├── docker/          app.Dockerfile (estágios base, dev, api) · airflow.Dockerfile
 ├── monitoring/      prometheus/ (config e alertas) · grafana/ (provisionamento e dashboards)
 ├── scripts/         load_test · download_data
-├── tests/           unit/ · api/ · dag/ · onnx/ · fixtures/
+├── tests/           unit/ · api/ · dag/ (só com Airflow instalado) · onnx/ · fixtures/
 ├── models/          modelo campeão versionado
 ├── reports/         métricas, latência, curvas, figuras
 ├── docs/            adr/ · arquitetura · avaliação do dataset · roteiro do vídeo
 ├── docker-compose.yml   (perfis: padrão = api+prometheus+grafana; airflow; dev)
-└── .github/workflows/   ci.yml · release.yml
+└── .github/            workflows/ (ci · pr-title · release) · dependabot.yml
 ```
 
 Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas seguintes.
@@ -129,3 +130,29 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
 - O benchmark grava `reports/latency/<label>.{json,md}`; `--label` é obrigatório. Meta: p95 < 50 ms
   por laudo via HTTP (lote 1).
 - Logs da API nunca contêm texto de laudo (há teste que garante isso): preserve essa propriedade.
+
+---
+
+## 7. Retreino orquestrado (Airflow)
+
+| Tarefa | Comando |
+|---|---|
+| Subir API + Airflow (UI em <http://localhost:8080>, usuário `admin`) | `docker compose --profile airflow up -d --build` |
+| Listar DAGs / erros de import | `docker compose --profile airflow exec airflow-scheduler airflow dags list` · `... airflow dags list-import-errors` |
+| Disparar uma onda | `docker compose --profile airflow exec airflow-scheduler airflow dags trigger triage_training --conf '{"wave": 2, "label_noise": 0.0}'` |
+| Ver as execuções | `docker compose --profile airflow exec airflow-scheduler airflow dags list-runs triage_training` |
+| Testes da DAG (imagem efêmera, fora da suíte principal) | ver o job `dag-check` em `.github/workflows/ci.yml` (`pytest tests/dag --confcutdir=tests/dag --no-cov` com o Airflow instalado) |
+| Derrubar | `docker compose --profile airflow down` (`-v` apaga também o banco do Airflow) |
+
+- A imagem do Airflow (`docker/airflow.Dockerfile`) isola as dependências: o Airflow fica no ambiente
+  dele e as tarefas rodam em `/opt/triage-venv` via `@task.external_python`. O repositório entra por
+  bind mount em `/opt/airflow/project`; **não** copie código para a imagem.
+- A DAG (`dags/triage_training.py`) só chama funções de `src/triage/orchestration/steps.py`. Regra de
+  negócio nova entra em `src/` (testável), nunca na DAG. A versão do Airflow tem fonte única: o `ARG
+  AIRFLOW_VERSION` do Dockerfile (o job `dag-check` lê dali).
+- `ADMIN_TOKEN` precisa estar no `.env` para a tarefa `reload_api` funcionar; `AIRFLOW_ADMIN_PASSWORD`
+  define a senha da UI.
+- **O campeão versionado em `models/champion/` é sempre o da onda 1** (ponto de partida da demo; PLANO D1).
+  Depois de qualquer execução da DAG ou de `--promote`, restaure com
+  `git checkout -- models/champion` antes de commitar. `models/registry/` nunca é versionado; as
+  evidências da demo (`reports/gate/`, `reports/training/`, `reports/airflow_demo.md`) são.

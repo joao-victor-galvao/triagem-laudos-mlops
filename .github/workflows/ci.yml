@@ -13,7 +13,7 @@ env:
   PYTHON_VERSION: "3.12"
   POETRY_VERSION: "2.5.3"
 
-# Jobs de DAG, ONNX e release entram nas próximas etapas.
+# O job de paridade ONNX entra na Etapa 4; a publicação da imagem (CD) fica em release.yml.
 jobs:
   quality:
     name: Qualidade (lint e tipos)
@@ -79,6 +79,31 @@ jobs:
       - name: Pytest
         run: poetry run pytest
 
+  dag-check:
+    name: DAG do Airflow (import e estrutura)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Instalar o Airflow (mesma versão da imagem, com constraints oficiais)
+        run: |
+          # Fonte única da versão: o ARG do docker/airflow.Dockerfile.
+          AIRFLOW_VERSION=$(sed -n 's/^ARG AIRFLOW_VERSION=//p' docker/airflow.Dockerfile)
+          echo "Airflow ${AIRFLOW_VERSION}"
+          pip install "apache-airflow==${AIRFLOW_VERSION}" pytest pytest-cov \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PYTHON_VERSION}.txt"
+
+      - name: Testar a DAG (DagBag, tarefas, ordem, params, agenda)
+        # --confcutdir: o conftest da suíte principal importa o pacote do projeto, que este
+        # ambiente (só Airflow) não tem. --no-cov: a cobertura de 85% é do job `tests`.
+        run: pytest tests/dag --confcutdir=tests/dag --no-cov
+
   docker:
     name: Imagem da API (build e smoke test)
     runs-on: ubuntu-latest
@@ -112,7 +137,7 @@ jobs:
 
       - name: Esperar o /ready (timeout de 90 s)
         run: |
-          for i in $(seq 1 45); do
+          for _ in $(seq 1 45); do
             if curl -fsS http://localhost:8000/ready; then echo; exit 0; fi
             sleep 2
           done
