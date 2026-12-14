@@ -30,7 +30,8 @@ def run_training(
 ) -> dict[str, Any]:
     """Executa os passos em sequência e devolve os metadados da versão gerada.
 
-    Sem quality gate: ``promote_champion`` promove direto (o gate é da DAG).
+    Também exporta o ONNX da versão (e mede a paridade). Sem quality gate: ``promote_champion``
+    promove direto (o gate é da DAG).
     """
     settings = settings or get_settings()
     steps.ingest(settings)
@@ -39,6 +40,7 @@ def run_training(
     trained = steps.train(settings, wave, label_noise=label_noise)
     version = trained["version"]
     steps.evaluate(settings, version)
+    steps.export_onnx(settings, version)
     if promote_champion:
         steps.promote(settings, version)
     meta = steps.read_json(settings.registry_dir / version / METADATA_FILENAME)

@@ -16,6 +16,24 @@ def _ci(metrics: dict[str, Any], key: str) -> str:
     return f"{_pct(metrics[key])} (IC 95%: {_pct(low)} a {_pct(high)})"
 
 
+def _parity_lines(parity: dict[str, Any] | None) -> list[str]:
+    if parity is None:
+        return []
+    if "error" in parity:
+        return ["## Paridade ONNX", "", f"- Exportação falhou: {parity['error']}", ""]
+    return [
+        "## Paridade ONNX (holdout inteiro)",
+        "",
+        f"- Concordância de classe (com o limiar): {parity['class_agreement']:.4%} "
+        f"({parity['n_disagreements']} divergências em {parity['n_samples']} laudos)",
+        f"- Diferença absoluta de probabilidade: máx. {parity['max_abs_prob_diff']:.2e}, "
+        f"média {parity['mean_abs_prob_diff']:.2e}",
+        f"- Critério (concordância >= {parity['min_agreement']:.1%} e máx. < "
+        f"{parity['max_prob_diff']:.0e}): **{'aprovado' if parity['passed'] else 'reprovado'}**",
+        "",
+    ]
+
+
 def render_markdown(meta: dict[str, Any]) -> str:
     """Resumo legível do treino em PT-BR (exige as métricas de holdout já preenchidas)."""
     rows = [
@@ -60,6 +78,7 @@ def render_markdown(meta: dict[str, Any]) -> str:
         f"- Recall urgente: {_ci(base, 'recall_urgent')}",
         f"- Urgente previsto como normal: {_pct(base['urgent_as_normal_rate'])}",
         "",
+        *_parity_lines(meta.get("parity")),
     ]
     return "\n".join(lines)
 

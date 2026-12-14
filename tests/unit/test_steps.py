@@ -6,7 +6,8 @@ import pandas as pd
 import pytest
 
 from synthetic import make_champion
-from triage.config import ONNX_PARITY_PENDING_REASON, Settings
+from triage.config import Settings
+from triage.models.export_onnx import OnnxExportError
 from triage.models.registry import dump_json, load_champion
 from triage.orchestration import steps
 
@@ -20,6 +21,7 @@ def _prepare(settings: Settings) -> dict[str, Any]:
 def _trained(settings: Settings, wave: int, **kwargs: Any) -> str:
     version: str = steps.train(settings, wave, **kwargs)["version"]
     steps.evaluate(settings, version)
+    steps.export_onnx(settings, version)
     return version
 
 
@@ -135,6 +137,81 @@ def test_evaluate_refuses_when_holdout_changed(settings: Settings) -> None:
         steps.evaluate(settings, version)
 
 
+# --- Exportação ONNX ----------------------------------------------------------------------------
+def test_export_onnx_writes_model_and_parity_block(settings: Settings) -> None:
+    _prepare(settings)
+    version = steps.train(settings, 1)["version"]
+    steps.evaluate(settings, version)
+    result = steps.export_onnx(settings, version)
+
+    version_dir = settings.registry_dir / version
+    meta = _json(version_dir / "metadata.json")
+    assert (version_dir / "model.onnx").is_file()
+    assert result["parity"]["passed"] is True
+    assert meta["parity"]["class_agreement"] >= 0.995
+    assert meta["parity"]["max_abs_prob_diff"] < 1e-4
+    assert meta["onnx_opset"] >= 13
+    assert "Paridade ONNX" in (settings.reports_dir / "training" / "latest.md").read_text(
+        encoding="utf-8"
+    )
+    steps.promote(settings, version)
+    assert (settings.champion_path / "model.onnx").is_file()
+
+
+def test_export_failure_blocks_the_gate_with_explicit_reason(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unsupported(*_: Any, **__: Any) -> None:
+        msg = "operador sem suporte"
+        raise OnnxExportError(msg)
+
+    _prepare(settings)
+    version = steps.train(settings, 1)["version"]
+    steps.evaluate(settings, version)
+    monkeypatch.setattr(steps, "export_to_onnx", unsupported)
+
+    result = steps.export_onnx(settings, version)
+    gate = steps.quality_gate(settings, version)
+
+    assert result["parity"]["passed"] is False
+    assert not (settings.registry_dir / version / "model.onnx").exists()
+    assert gate["promote"] is False
+    assert any("operador sem suporte" in reason for reason in gate["reasons"])
+
+
+def test_parity_below_criterion_discards_onnx_and_blocks_the_gate(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _prepare(settings)
+    version = steps.train(settings, 1)["version"]
+    steps.evaluate(settings, version)
+    real = steps.check_parity
+
+    def divergent(*args: Any, **kwargs: Any) -> Any:
+        report = real(*args, **kwargs)
+        return type(report)(**{**report.__dict__, "class_agreement": 0.9})
+
+    monkeypatch.setattr(steps, "check_parity", divergent)
+
+    steps.export_onnx(settings, version)
+    gate = steps.quality_gate(settings, version)
+
+    assert not (settings.registry_dir / version / "model.onnx").exists()
+    assert gate["promote"] is False
+    assert any("FALHA: paridade ONNX" in reason for reason in gate["reasons"])
+
+
+def test_gate_refuses_candidate_without_export_step(settings: Settings) -> None:
+    _prepare(settings)
+    version = steps.train(settings, 1)["version"]
+    steps.evaluate(settings, version)
+
+    gate = steps.quality_gate(settings, version)
+
+    assert gate["promote"] is False
+    assert any("não tem ONNX" in reason for reason in gate["reasons"])
+
+
 # --- Quality gate -------------------------------------------------------------------------------
 def test_gate_without_champion_promotes_and_writes_both_files(settings: Settings) -> None:
     _prepare(settings)
@@ -159,7 +236,7 @@ def test_gate_reevaluates_champion_without_split_hash(settings: Settings) -> Non
     assert champion["reevaluated_on_current_holdout"] is True
     assert champion["split_hash"] == result["candidate"]["split_hash"]
     assert any("mesmo holdout" in reason for reason in result["reasons"])
-    assert any(ONNX_PARITY_PENDING_REASON in reason for reason in result["reasons"])
+    assert any("paridade ONNX" in reason for reason in result["reasons"])
 
 
 def test_gate_reuses_stored_metrics_when_split_hash_matches(

@@ -18,6 +18,8 @@ def test_run_training_end_to_end(settings: Settings) -> None:
     model, champion_meta = load_champion(settings.champion_path)
     assert champion_meta["version"] == meta["version"]
     assert hasattr(model, "predict_proba")
+    assert (settings.champion_path / "model.onnx").is_file()
+    assert champion_meta["parity"]["passed"] is True
     reports = settings.reports_dir / "training"
     assert (reports / f"{meta['version']}.json").is_file()
     markdown = (reports / "latest.md").read_text(encoding="utf-8")
