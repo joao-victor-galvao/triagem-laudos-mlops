@@ -1,7 +1,7 @@
 # Imagem da aplicação. Estágios:
 #   base : Python 3.12 + Poetry + dependências de runtime (sem o projeto).
 #   dev  : base + grupo dev (pytest, ruff, mypy...). O código entra por bind mount.
-# O estágio `api` (imagem de produção da API) será adicionado na Etapa 1.
+#   api  : base + código + modelo campeão, usuário não-root (imagem de produção da API).
 
 FROM python:3.12-slim AS base
 
@@ -34,3 +34,22 @@ RUN poetry install --only main,dev --no-root \
 USER dev
 
 CMD ["bash"]
+
+# Imagem de produção da API: só dependências de runtime, código e o modelo campeão (sem dados).
+FROM base AS api
+
+ENV PYTHONPATH=/app/src \
+    MODEL_BACKEND=sklearn
+
+COPY src/ ./src/
+COPY models/champion/ ./models/champion/
+
+RUN useradd --create-home --uid 1000 app && chown -R app:app /app
+USER app
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+
+CMD ["uvicorn", "triage.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
