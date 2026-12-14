@@ -8,6 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Header, Request
 
 from triage.api.errors import VALIDATION_CODE, ApiError
+from triage.api.metrics import ApiMetrics
 from triage.api.schemas import (
     BatchRequest,
     BatchResponse,
@@ -27,6 +28,7 @@ from triage.inference.predictor import Predictor
 logger = logging.getLogger(__name__)
 
 NS_PER_MS = 1_000_000
+NS_PER_S = 1_000_000_000
 LATENCY_DECIMALS = 3
 
 router = APIRouter()
@@ -45,6 +47,11 @@ def _settings(request: Request) -> Settings:
 def _manager(request: Request) -> ModelManager:
     manager: ModelManager = request.app.state.manager
     return manager
+
+
+def _metrics(request: Request) -> ApiMetrics:
+    metrics: ApiMetrics = request.app.state.metrics
+    return metrics
 
 
 SettingsDep = Annotated[Settings, Depends(_settings)]
@@ -68,10 +75,17 @@ def _check_limits(texts: list[str], settings: Settings, *, field: str) -> None:
         )
 
 
-def _timed_predict(predictor: Predictor, texts: list[str]) -> tuple[list[Any], float]:
+def _timed_predict(
+    predictor: Predictor, texts: list[str], metrics: ApiMetrics, endpoint: str
+) -> tuple[list[Any], float]:
+    """Classifica e registra tempo do modelo, tamanho dos textos e classes previstas."""
     started = time.perf_counter_ns()
     predictions = predictor.predict(texts)
-    return predictions, round((time.perf_counter_ns() - started) / NS_PER_MS, LATENCY_DECIMALS)
+    elapsed_ns = time.perf_counter_ns() - started
+    metrics.observe_inference(predictor.backend, endpoint, elapsed_ns / NS_PER_S)
+    metrics.observe_texts(texts)
+    metrics.observe_predictions(predictions)
+    return predictions, round(elapsed_ns / NS_PER_MS, LATENCY_DECIMALS)
 
 
 @router.post(
@@ -93,7 +107,7 @@ def predict(
     predictor = _require_predictor(manager)
     _check_limits([body.text], settings, field="text")
     request.state.text_chars = len(body.text)
-    (prediction,), latency_ms = _timed_predict(predictor, [body.text])
+    (prediction,), latency_ms = _timed_predict(predictor, [body.text], _metrics(request), "predict")
     item = PredictionItem.build(prediction.label, prediction.probabilities)
     return PredictResponse(
         **item.model_dump(),
@@ -122,7 +136,9 @@ def predict_batch(
     predictor = _require_predictor(manager)
     _check_limits(body.texts, settings, field="texts")
     request.state.text_chars = sum(len(text) for text in body.texts)
-    predictions, latency_ms = _timed_predict(predictor, body.texts)
+    predictions, latency_ms = _timed_predict(
+        predictor, body.texts, _metrics(request), "predict_batch"
+    )
     return BatchResponse(
         predictions=[PredictionItem.build(p.label, p.probabilities) for p in predictions],
         model_version=predictor.version,
@@ -200,6 +216,7 @@ def model_info(manager: ManagerDep) -> ModelInfo:
     },
 )
 def reload_model(
+    request: Request,
     manager: ManagerDep,
     settings: SettingsDep,
     token: Annotated[str | None, Header(alias=ADMIN_TOKEN_HEADER)] = None,
@@ -210,11 +227,16 @@ def reload_model(
         raise ApiError(403, "admin_disabled", "Endpoint desabilitado.")
     if token is None or not secrets.compare_digest(token.encode(), expected.encode()):
         raise ApiError(401, "invalid_token", "Token administrativo inválido.")
+    metrics = _metrics(request)
     try:
         previous, current = manager.reload()
     except Exception as exc:
+        metrics.record_reload(success=False)
         logger.error("Falha ao recarregar o modelo: %s", type(exc).__name__)
         raise ApiError(
             500, "reload_failed", "Falha ao recarregar; a versão anterior segue em uso."
         ) from exc
+    metrics.record_reload(success=True)
+    if manager.predictor:
+        metrics.set_model(manager.predictor)
     return ReloadResponse(previous_version=previous, current_version=current)
