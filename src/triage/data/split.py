@@ -141,7 +141,9 @@ def load_or_create_splits(
     df.to_parquet(processed_dir / DATASET_FILENAME, index=False)
     if _reusable(splits_path, waves_path, current_hash):
         logger.info("Split existente reutilizado (hash dos dados confere).")
-        return pd.read_parquet(splits_path)
+        splits = pd.read_parquet(splits_path)
+        _refresh_counts(df, splits, waves_path)
+        return splits
     logger.info("Criando novo split (holdout + ondas).")
     splits = make_splits(df, seed)
     splits.to_parquet(splits_path, index=False)
@@ -163,3 +165,10 @@ def select_wave(
     train = merged[(merged[SPLIT_COLUMN] == SPLIT_TRAIN) & (merged[WAVE_COLUMN] <= wave)]
     holdout = merged[merged[SPLIT_COLUMN] == SPLIT_HOLDOUT]
     return train.reset_index(drop=True), holdout.reset_index(drop=True)
+
+
+def _refresh_counts(df: pd.DataFrame, splits: pd.DataFrame, waves_path: Path) -> None:
+    """Recalcula as contagens por classe com os rótulos atuais (a pertinência fica congelada)."""
+    state = json.loads(waves_path.read_text(encoding="utf-8"))
+    state.update(wave_counts(df, splits, len(WAVE_FRACTIONS)))
+    waves_path.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")

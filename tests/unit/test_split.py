@@ -113,3 +113,16 @@ def test_wave_counts_totals(dataset: pd.DataFrame) -> None:
     counts = wave_counts(dataset, splits, 3)
 
     assert counts["waves"]["3"]["total"] + counts["holdout"]["total"] == len(dataset)
+
+
+def test_counts_are_refreshed_but_membership_frozen(dataset: pd.DataFrame, tmp_path: Path) -> None:
+    kwargs = {"processed_dir": tmp_path / "p", "state_dir": tmp_path / "s", "seed": 42}
+    first = load_or_create_splits(dataset, **kwargs)  # type: ignore[arg-type]
+    relabeled = dataset.copy()
+    relabeled["label"] = "atencao"
+
+    second = load_or_create_splits(relabeled, **kwargs)  # type: ignore[arg-type]
+
+    pd.testing.assert_frame_equal(first, second)
+    state = json.loads((tmp_path / "s" / "waves.json").read_text(encoding="utf-8"))
+    assert state["waves"]["3"].keys() == {"total", "atencao"}
