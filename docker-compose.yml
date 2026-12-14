@@ -1,0 +1,19 @@
+# Uso em desenvolvimento (tudo roda em container; não há Python no host):
+#   docker compose run --rm dev pytest
+#   docker compose run --rm dev ruff check .
+services:
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+      target: dev
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  # Serviços futuros (perfil padrão, sobem com `docker compose up`):
+  #   api         (Etapa 1)  API FastAPI de triagem
+  #   prometheus  (Etapa 3)  coleta de métricas e alertas
+  #   grafana     (Etapa 3)  dashboards provisionados
+  # Profile `airflow` (Etapa 2): orquestração do retreino.
