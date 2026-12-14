@@ -111,3 +111,21 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
 - Todo commit feito com ajuda de IA termina com a linha `Co-Authored-By` do agente.
 - Pre-commit é opcional (os hooks locais rodam no container `dev`); o CI é quem garante a qualidade.
 - Decisões de arquitetura relevantes viram ADR em `docs/adr/`.
+
+---
+
+## 6. API e benchmark de latência
+
+| Tarefa | Comando |
+|---|---|
+| Subir a API (1 CPU / 1 GB, porta 8000) | `docker compose up -d --build api` |
+| Documentação interativa | <http://localhost:8000/docs> |
+| Benchmark HTTP | `docker compose --profile bench run --rm bench python -m triage.benchmark.latency --mode http --url http://api:8000 --label <nome>` |
+| Benchmark in-process | `docker compose --profile bench run --rm bench python -m triage.benchmark.latency --mode inprocess --label <nome>` |
+| Derrubar tudo | `docker compose down` |
+
+- Entrypoint: `triage.api.main:app` (`create_app(settings)` em `triage/api/app.py`).
+- `ADMIN_TOKEN` (no `.env`) habilita `POST /admin/reload`; sem ele o endpoint responde 403.
+- O benchmark grava `reports/latency/<label>.{json,md}`; `--label` é obrigatório. Meta: p95 < 50 ms
+  por laudo via HTTP (lote 1).
+- Logs da API nunca contêm texto de laudo (há teste que garante isso): preserve essa propriedade.
