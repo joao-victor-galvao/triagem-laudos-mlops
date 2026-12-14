@@ -20,26 +20,26 @@ clínica.**
   discordâncias, **35% dos casos são ambíguos** mesmo para leitura atenta; (3) é um único tipo de exame, em
   inglês, de uma única instituição; (4) a impressão do radiologista já carrega a conclusão, o que torna a
   tarefa mais fácil do que seria na rotina.
-- **Pontos fortes encontrados:** o ML agrega de verdade; o resultado não muda de conclusão com ou sem a
+- **Pontos fortes encontrados:** o ML agrega de verdade; a superioridade do ML sobre as regras se mantém com ou sem a
   regra de gravidade; os duplicados não inflam a métrica do urgente; o IC do urgente cabe no critério de
   10 p.p. (por pouco).
 - **Pontos fracos encontrados:** ruído de rótulo estimado de 6,7% no eixo urgente, mas com IC 95% de 2,7% a
   14,9% e, se os casos ambíguos contassem como erro, até 25%; 60% dos laudos normais do treino têm texto
   repetido (a classe normal é padronizada, logo fácil).
 
-## 2. Critérios do PLANO (fixados antes do treino) e veredito
+## 2. Critérios fixados no planejamento, antes do treino, e veredito
 
 | Pergunta | Evidência medida | Limiar de "incipiente" | Veredito |
 |---|---|---|---|
 | Os dados bastam? | Ganho de F2 urgente de 75% para 100% do treino: **+1,2 p.p. na CV** (0,738 para 0,750) e +1,6 p.p. no holdout (0,730 para 0,747) | ganho >= 3 p.p. ("ainda subindo forte") | ✅ platô (com ressalva: o desvio entre folds, ~4 p.p., é maior que qualquer ganho) |
 | O urgente é confiável? | Meia largura do IC 95% no holdout (67 urgentes): **recall 8,2 p.p.** (77,3% a 93,7%); F2 7,3 p.p. (64,6% a 79,2%) | meia largura > 10 p.p. | ✅ por pouco; o piso do recall (77%) impede promessas de "quase todo urgente" |
 | O rótulo é bom? | Kappa MeSH x LLM **0,52** (concordância 71,8%); ruído estimado no eixo urgente **6,7%** (IC 95% 2,7% a 14,9%); 21 de 60 casos revisados ambíguos | > 10% de rótulos claramente errados | ⚠️ o ponto passa, o IC não exclui 10% e o cenário "ambíguo conta como erro" dá 25% |
-| A regra de gravidade se sustenta? | Com regra: F2 holdout 0,747 (0,670 a 0,810); sem regra: 0,785 (0,719 a 0,839); IC se sobrepõem, ML bate o baseline nas duas (+15,7 e +12,0 p.p.) | resultado muda de conclusão | ✅ a conclusão não muda (ressalva: sem a regra, 2 de 89 urgentes viram "normal") |
+| A regra de gravidade se sustenta? | Com regra: F2 holdout 0,747 (0,670 a 0,810); sem regra: 0,785 (0,719 a 0,839); IC se sobrepõem, ML bate o baseline nas duas (+15,7 e +12,0 p.p.) | resultado muda de conclusão | ⚠️ a conclusão sobre o ML não muda, mas a regra redefine o que é urgente (+33% de urgentes sem ela) e, sem ela, 2 de 89 urgentes viram "normal" |
 | O ML agrega? | Campeão versionado: F2 urgente **72,7% x 59,0%** do baseline = **+13,7 p.p.** (retreinado no treino inteiro: +15,7 p.p., IC pareado 8,2 a 23,0) | ganho < 5 p.p. | ✅ (o baseline tem recall maior, 97,0% x 86,6%, e precisão bem menor) |
 | Duplicados importam? | 685 de 2.982 laudos do treino (23,0%) têm texto repetido, **nenhum urgente**; inflação do F2 urgente com split ingênuo: **-0,5 p.p.** (dp 0,7); do F1 macro: +1,2 p.p. (dp 1,1) | diferença grande | ✅ não inflam o urgente; mas mostram a padronização: 60% dos normais do treino são repetidos |
 | Até onde vale? | Seção 9 | discussão escrita | ⚠️ um exame, inglês, uma instituição, rótulo derivado |
 
-Cobertura (análise extra do PLANO): a impressão sozinha reproduz o desempenho do texto completo
+Cobertura (análise extra): a impressão sozinha reproduz o desempenho do texto completo
 (seção 8), o que é um sinal de que a tarefa é mais fácil do que parece: ⚠️.
 
 ## 3. Curva de aprendizado
@@ -99,7 +99,7 @@ sem outro achado; atenção = o resto. Achados "incertos" não contam.
 - **A regra de gravidade explica as outras 88 discordâncias:** sem ela, só 16 laudos são urgentes apenas
   para o LLM (o MeSH quase não deixa urgente escapar); com ela, 88 (efeito de "derrame pequeno", "edema
   leve" etc. rebaixados para atenção).
-- **Reprodução do PLANO:** o PLANO registrava 71,5%; o valor reproduzido é 71,8%. A diferença de 0,3 p.p. vem
+- **Reprodução da auditoria:** a análise exploratória do planejamento registrava 71,5%; o valor reproduzido é 71,8%. A diferença de 0,3 p.p. vem
   de um detalhe da exploração inicial (1.354 normais contra 1.355 no pipeline final, após a resolução de
   conflitos por voto da maioria). O restante bate: kappa 0,52, 88 e 16 casos "só LLM".
 
@@ -142,7 +142,7 @@ de vocabulário fixo.
   (13,3%, IC 5,3% a 29,7%).
 - Extrapolando para o eixo inteiro (união dos urgentes por MeSH ou LLM = 419 laudos): **~28 laudos
   claramente errados, ou 6,7%** (IC 95% aproximado de 2,7% a 14,9%).
-- Critério do PLANO (mais de 10% = incipiente): **o ponto passa, o IC não exclui 10%.** Se os 21 casos
+- Critério do planejamento (mais de 10% = incipiente): **o ponto passa, o IC não exclui 10%.** Se os 21 casos
   ambíguos contassem como erro do MeSH, o ruído iria a **25%** (cenário extremo, apenas para dar o teto).
 - Veredito da linha: ⚠️.
 
@@ -177,6 +177,13 @@ comparação vale pela **conclusão**, não pelo número.
 conclusão **não muda**. A regra deixa o problema um pouco mais difícil (F2 menor) em troca de rótulos mais
 coerentes com "urgente de verdade"; sem ela, 2 urgentes passam como normal (com ela, nenhum no holdout).
 Os rótulos mais "limpos" não são necessariamente melhores: ver a seção 6 sobre a ambiguidade.
+
+**Transparência sobre o critério.** O plano do projeto fixou "resultado muda de conclusão" sem operacionalizar. Na
+primeira execução usamos "zero urgentes previstos como normal nas duas versões", o que dava "muda" (2,2%
+sem a regra). Depois adotamos "ML supera o baseline nas duas versões e os ICs de F2 e recall se sobrepõem".
+Como essa definição foi escolhida **após** ver o primeiro resultado, o veredito fica em ⚠️, e não em ✅: a
+conclusão sobre o *valor do ML* é robusta, mas a regra de gravidade **define o problema** (quais laudos
+contam como urgentes) e tem efeito clínico mensurável. Não há como validá-la sem um radiologista.
 
 ## 8. Ganho sobre o baseline, duplicados e cobertura
 

@@ -596,7 +596,7 @@ que supera o baseline com folga; é incipiente para qualquer afirmação clínic
   eixo urgente, 8 mostram o MeSH claramente errado (ruído estimado de 6,7%, IC 95% de 2,7% a 14,9%) e 21
   são ambíguas. A revisão foi feita por um agente de IA sem formação em radiologia: é estimativa de ruído,
   não verdade clínica.
-- **A regra de gravidade e o baseline:** a conclusão não muda com ou sem a regra; o ML supera o baseline em
+- **A regra de gravidade:** a superioridade do ML sobre as regras se mantém com ou sem ela, mas a regra define o que conta como urgente (sem ela, 2 de 89 urgentes viram "normal"); veredito ⚠️. O ML supera o baseline em
   13,7 p.p. (critério: 5).
 - **Duplicados:** 23% dos laudos do treino repetem o texto de outro (quase todos normais); agrupar o split
   é correto, mas não inflou a métrica do urgente.

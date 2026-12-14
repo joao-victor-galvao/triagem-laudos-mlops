@@ -156,7 +156,7 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
   AIRFLOW_VERSION` do Dockerfile (o job `dag-check` lê dali).
 - `ADMIN_TOKEN` precisa estar no `.env` para a tarefa `reload_api` funcionar; `AIRFLOW_ADMIN_PASSWORD`
   define a senha da UI.
-- **O campeão versionado em `models/champion/` é sempre o da onda 1** (ponto de partida da demo; PLANO D1).
+- **O campeão versionado em `models/champion/` é sempre o da onda 1** (ponto de partida da demo; decisão D1 do planejamento).
   Depois de qualquer execução da DAG ou de `--promote`, restaure com
   `git checkout -- models/champion` antes de commitar. `models/registry/` nunca é versionado; as
   evidências da demo (`reports/gate/`, `reports/training/`, `reports/airflow_demo.md`) são.

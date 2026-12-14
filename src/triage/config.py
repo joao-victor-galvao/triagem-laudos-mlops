@@ -327,11 +327,11 @@ LEARNING_CURVE_STRONG_GAIN = 0.03
 """Critério (definido no código, antes da execução): ganho de F2 urgente na CV de 75% para 100%
 do treino igual ou acima disto (3 p.p.) conta como "curva ainda subindo forte"."""
 URGENT_CI_MAX_HALF_WIDTH = 0.10
-"""Critério do PLANO: meia largura do IC 95% do recall urgente acima de 10 p.p. = incipiente."""
+"""Critério: meia largura do IC 95% do recall urgente acima de 10 p.p. = incipiente."""
 LABEL_NOISE_MAX_RATE = 0.10
-"""Critério do PLANO: mais de 10% de rótulos claramente errados no eixo urgente = incipiente."""
+"""Critério: mais de 10% de rótulos claramente errados no eixo urgente = incipiente."""
 BASELINE_MIN_GAIN = 0.05
-"""Critério do PLANO: ganho de F2 urgente sobre o baseline abaixo de 5 p.p. = incipiente."""
+"""Critério: ganho de F2 urgente sobre o baseline abaixo de 5 p.p. = incipiente."""
 NAIVE_CV_SEEDS = (42, 43, 44, 45, 46)
 """Sementes da comparação split agrupado x ingênuo (a diferença varia com a partição)."""
 SHORT_TEXT_WORDS = 15

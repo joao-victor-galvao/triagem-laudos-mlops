@@ -1,6 +1,6 @@
 """Segundo rotulador (LLM, CheXpert-14): download opcional, leitura e conversão em urgência.
 
-Conversão (a mesma do PLANO §2.5): urgente = algum de pneumotórax, derrame, edema, consolidação,
+Conversão (a da auditoria): urgente = algum de pneumotórax, derrame, edema, consolidação,
 pneumonia ou fratura marcado ``present``; normal = ``No Finding`` presente e nenhum outro achado
 presente; atenção = o resto. Achados ``uncertain`` não contam como presentes.
 """
