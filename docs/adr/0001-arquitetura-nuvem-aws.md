@@ -8,7 +8,7 @@
 O sistema classifica laudos de raio-X de tórax em `normal`, `atencao` ou `urgente`. O valor da
 triagem está no momento em que o laudo é emitido: um achado urgente precisa chegar à fila do
 radiologista logo, não no dia seguinte. O payload é pequeno (um texto de poucos KB), o modelo é
-leve (TF-IDF + regressão logística, artefato de ~0,14 MB) e a latência medida localmente é de
+leve (TF-IDF + regressão logística, artefato de ~0,2 MB) e a latência medida localmente é de
 poucos milissegundos por laudo (ver `reports/latency/`).
 
 O sistema trata **dados de saúde de pacientes brasileiros**, então a LGPD (Lei 13.709/2018) exige
@@ -93,7 +93,7 @@ evita tráfego para tarefas ainda aquecendo.
 | Alternativa | Por que foi descartada |
 |---|---|
 | **AWS Lambda** | Cold start somado ao pacote com scikit-learn (ou ONNX Runtime) deixa a latência p99 instável; o requisito é previsibilidade por laudo. Provisioned concurrency mitiga, mas elimina a vantagem de custo. |
-| **SageMaker Real-time Endpoint** | Custo mínimo por instância sempre ligada e acoplamento ao formato/SDK do SageMaker, desproporcionais a um modelo de ~0,14 MB. Seria a escolha natural se o time já operasse SageMaker. |
+| **SageMaker Real-time Endpoint** | Custo mínimo por instância sempre ligada e acoplamento ao formato/SDK do SageMaker, desproporcionais a um modelo de ~0,2 MB. Seria a escolha natural se o time já operasse SageMaker. |
 | **EKS** | Operar um cluster Kubernetes (upgrades, nós, add-ons) é desproporcional para um único serviço sem estado. |
 | **Batch puro** | Perde o valor da triagem: o achado urgente só seria sinalizado horas depois. Fica reservado ao retreino. |
 | **GCP Cloud Run / Azure Container Apps** | Tecnicamente equivalentes (contêiner sem servidor, escala automática). A AWS foi escolhida pela região em São Paulo, pela maturidade em workloads de saúde e pelo ecossistema (MWAA, AMP/AMG) que casa com Airflow e Prometheus/Grafana já usados no projeto. |

@@ -92,16 +92,16 @@ triagem-laudos-mlops/
 ├── dags/            DAG do Airflow (retreino com quality gate)
 ├── docker/          app.Dockerfile (estágios base, dev, api) · airflow.Dockerfile
 ├── monitoring/      prometheus/ (config e alertas) · grafana/ (provisionamento e dashboards)
-├── scripts/         load_test · download_data
+├── scripts/         load_test.sh
 ├── tests/           unit/ · api/ · dag/ (só com Airflow instalado) · onnx_parity/ · fixtures/
 ├── models/          modelo campeão versionado
 ├── reports/         métricas, latência, curvas, figuras
-├── docs/            adr/ · avaliacao_dataset.md · roteiro_video.md · imagens/
+├── docs/            adr/ · avaliacao_dataset.md · apresentacao.md · imagens/
 ├── docker-compose.yml   (perfis: padrão = api+prometheus+grafana; airflow; dev)
 └── .github/            workflows/ (ci · pr-title · release) · dependabot.yml
 ```
 
-Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas seguintes.
+
 
 ---
 
@@ -219,7 +219,7 @@ Pastas ainda vazias existem só com `.gitkeep` e serão preenchidas nas etapas s
 
 ---
 
-## 9. Avaliação crítica do dataset
+## 10. Avaliação crítica do dataset
 
 | Tarefa | Comando |
 |---|---|
