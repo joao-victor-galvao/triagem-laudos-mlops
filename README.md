@@ -434,7 +434,7 @@ flowchart TB
         H -- sim --> I[promote] --> J[reload_api]
         H -- não --> K[skip_promotion]
     end
-    E --> F
+    treino --> decisao
 ```
 
 A DAG tem agenda semanal, `catchup=False` e novas tentativas nas tarefas que dependem de rede (`ingest` e
