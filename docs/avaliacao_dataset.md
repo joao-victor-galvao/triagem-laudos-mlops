@@ -1,6 +1,6 @@
 # Avaliação crítica do dataset
 
-> Este documento responde, com números, a uma pergunta incômoda: **o dataset serviu ou foi incipiente?**
+> Este documento responde, com números, a uma pergunta: **o dataset serviu ou foi incipiente?**
 > As análises são **descritivas**: medem consequências de decisões já tomadas (campeão, limiar e regra de
 > rotulagem foram escolhidos antes, só com validação cruzada no treino). Nenhum resultado abaixo mudou o
 > campeão, o limiar ou a regra. Tudo é reproduzível com `python -m triage.analysis all`; os dados brutos
@@ -60,7 +60,7 @@ treino. O holdout (746 laudos) só mede. As ondas 1, 2 e 3 do Airflow são os po
 **Leitura.** A curva no holdout sobe devagar (0,699, 0,727, 0,730, 0,747) e a da CV é plana e ruidosa (o
 ponto de 25% é o maior provavelmente porque o limiar baixo, 0,35, empurra o recall para 95%). O ganho do último
 trecho (75% para 100%) é de 1,2 p.p. na CV e 1,6 p.p. no holdout, abaixo do critério de 3 p.p. (definido
-em `config.LEARNING_CURVE_STRONG_GAIN` antes de rodar). Conclusão honesta: **mais dados do mesmo tipo
+em `config.LEARNING_CURVE_STRONG_GAIN` antes de rodar). Conclusão: **mais dados do mesmo tipo
 trariam pouco para este modelo**; o teto parece vir do rótulo e da representação (TF-IDF), não do volume.
 Cuidado: com ~67 urgentes no holdout e dp de ~4 p.p. entre folds, a curva não distingue ganhos menores que
 isso.
@@ -195,7 +195,7 @@ contam como urgentes) e tem efeito clínico mensurável. Não há como validá-l
 | Holdout, campeão versionado (onda 1) | 0,727 | 0,590 | **+13,7 p.p.** |
 | Holdout, retreinado no treino inteiro | 0,747 | 0,590 | +15,7 p.p. (IC 95% pareado 8,2 a 23,0) |
 
-Honestidade sobre o baseline: ele tem **recall maior** (97,0% contra 86,6% no holdout) e precisão bem
+Sobre o baseline: ele tem **recall maior** (97,0% contra 86,6% no holdout) e precisão bem
 menor (23,0% contra 44,3%). O ganho do ML é de precisão: ele troca ~10 p.p. de recall por quase o dobro de
 precisão. Quem priorizasse recall a qualquer custo poderia preferir as regras; o F2 (recall pesa 2x) é a
 métrica escolhida por critério clínico e favorece o ML.
