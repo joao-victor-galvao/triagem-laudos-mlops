@@ -423,11 +423,18 @@ código entra por bind mount, e as tarefas só chamam funções de `src/triage/o
 são testadas como qualquer outro módulo.
 
 ```mermaid
-flowchart LR
-    A[ingest] --> B[validate_and_build] --> C[split] --> D[train] --> E[evaluate]
-    E --> F[export_onnx_and_check_parity] --> G[quality_gate] --> H{gate}
-    H -- aprova --> I[promote] --> J[reload_api]
-    H -- recusa --> K[skip_promotion]
+flowchart TB
+    subgraph treino ["Dados e treino"]
+        direction LR
+        A[ingest] --> B[validate_and_build] --> C[split] --> D[train] --> E[evaluate]
+    end
+    subgraph decisao ["Validação e promoção"]
+        direction LR
+        F[export_onnx_and_check_parity] --> G[quality_gate] --> H{aprovado?}
+        H -- sim --> I[promote] --> J[reload_api]
+        H -- não --> K[skip_promotion]
+    end
+    E --> F
 ```
 
 A DAG tem agenda semanal, `catchup=False` e novas tentativas nas tarefas que dependem de rede (`ingest` e
