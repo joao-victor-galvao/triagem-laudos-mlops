@@ -15,7 +15,7 @@ packages = [{ include = "triage", from = "src" }]
 # Pipeline de dados/treino e benchmark (fora da imagem da API; o Airflow usa main + pipeline).
 [tool.poetry.group.pipeline.dependencies]
 pandas = ">=3.1.2,<4.0.0"
-pyarrow = ">=26.0.1,<27.0.0"
+pyarrow = ">=27.0.0,<28.0.0"
 kaggle = ">=2,<3"
 six = ">=1.17.0,<2.0.0"
 httpx = ">=0.28.0,<1.0.0"
